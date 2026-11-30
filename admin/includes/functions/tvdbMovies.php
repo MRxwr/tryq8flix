@@ -71,6 +71,7 @@ function tvdbMoviesServers($id) {
     return [
         ['name' => 'Direct MKV', 'link' => "https://vidvault.to/direct/movie/{$id}/0", 'backdrop' => $backdrop, 'overview' => $overview, 'date' => $date],
         ['name' => 'Direct MP4', 'link' => "https://vidvault.to/direct/movie/{$id}/1", 'backdrop' => $backdrop, 'overview' => $overview, 'date' => $date],
+        ['name' => 'VIDNEST', 'link' => "https://www.vidnest.fun/movie/{$id}?autoPlay=true", 'backdrop' => $backdrop, 'overview' => $overview, 'date' => $date],
         ['name' => 'VidKing', 'link' => "https://www.vidking.net/embed/movie/{$id}?autoPlay=true", 'backdrop' => $backdrop, 'overview' => $overview, 'date' => $date],
         ['name' => 'Vid Stuck', 'link' => "https://vidstuck.cc/embed/movie/{$id}?autoPlay=true", 'backdrop' => $backdrop, 'overview' => $overview, 'date' => $date],
         ['name' => 'Vidsrc ME', 'link' => "https://vidsrc.me/embed/movie/{$id}?autoPlay=true", 'backdrop' => $backdrop, 'overview' => $overview, 'date' => $date],
