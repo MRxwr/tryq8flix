@@ -692,5 +692,16 @@ body,.ai-workspace{background:var(--wa-panel);color:var(--wa-ink)}
  }
 })();
 </script>
+<style>
+@media(max-width:767px){
+.ai-workspace :is(.chat-footer,.image-generator-footer){padding:6px 10px max(6px,env(safe-area-inset-bottom));}
+.ai-workspace :is(.chat-footer,.image-generator-footer) .input-group{padding:3px 4px;gap:6px;border-radius:24px;min-height:44px;align-items:flex-end}
+.ai-workspace :is(.chat-footer,.image-generator-footer) .input-group > textarea{height:38px!important;min-height:38px!important;max-height:112px!important;padding:8px 10px!important;line-height:22px!important;font-size:16px!important;resize:none;flex:1;min-width:0;box-sizing:border-box}
+.ai-workspace :is(.chat-footer,.image-generator-footer) :is(.send-button,#sendBtn,#sendImageBtn){width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;flex:0 0 38px!important;padding:0!important;border-radius:50%!important;display:grid;place-items:center;font-size:16px}
+}
+</style>
+<script>
+(()=>{const mobile=matchMedia('(max-width:767px)');for(const el of document.querySelectorAll('#prompt,#imagePrompt,#mediaForm textarea')){const resize=()=>{if(!mobile.matches){el.style.removeProperty('height');return;}el.style.setProperty('height','38px','important');el.style.setProperty('height',Math.min(112,Math.max(38,el.scrollHeight))+'px','important');};el.addEventListener('input',resize);el.form?.addEventListener('submit',()=>requestAnimationFrame(resize));mobile.addEventListener?.('change',resize);resize();}})();
+</script>
 </body>
 </html>
