@@ -704,11 +704,129 @@ body,.ai-workspace{background:var(--wa-panel);color:var(--wa-ink)}
 (()=>{const mobile=matchMedia('(max-width:767px)');for(const el of document.querySelectorAll('#prompt,#imagePrompt,#mediaForm textarea')){const resize=()=>{if(!mobile.matches){el.style.removeProperty('height');return;}el.style.setProperty('height','38px','important');el.style.setProperty('height',Math.min(112,Math.max(38,el.scrollHeight))+'px','important');};el.addEventListener('input',resize);el.form?.addEventListener('submit',()=>requestAnimationFrame(resize));mobile.addEventListener?.('change',resize);resize();}})();
 </script>
 <style>
-.ai-workspace :is(.chat-header,.image-generator-header,.chat-footer,.image-generator-footer){background:color-mix(in srgb,var(--wa-head) 76%,transparent);-webkit-backdrop-filter:blur(20px) saturate(165%);backdrop-filter:blur(20px) saturate(165%);border-color:color-mix(in srgb,var(--wa-line) 65%,transparent)}
-.ai-workspace .input-group,.ai-workspace .room-menu-panel{background:color-mix(in srgb,var(--wa-panel) 78%,transparent);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid color-mix(in srgb,var(--wa-muted) 20%,transparent);box-shadow:inset 0 1px 1px #ffffff38,0 3px 12px #0000000c}
-.ai-workspace .room-menu-toggle{background:color-mix(in srgb,var(--wa-panel) 55%,transparent);border:1px solid color-mix(in srgb,var(--wa-muted) 15%,transparent)}
-@media(max-width:767px){.ai-workspace :is(.chat-footer,.image-generator-footer){background:color-mix(in srgb,var(--wa-chat) 72%,transparent)}.ai-workspace .input-group{border-radius:26px}.ai-workspace :is(.chat-header,.image-generator-header){border-radius:0 0 18px 18px}}
-@media(prefers-reduced-transparency:reduce){.ai-workspace :is(.chat-header,.image-generator-header,.chat-footer,.image-generator-footer,.input-group,.room-menu-panel){backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--wa-panel)}}
+/* Floating glass chrome: the room scrolls beneath the controls, not between them. */
+:root{
+ --glass-fill:rgba(255,255,255,.53);
+ --glass-glint:rgba(255,255,255,.40);
+ --glass-rim:rgba(255,255,255,.86);
+ --glass-edge:rgba(46,63,68,.20);
+ --glass-shadow:rgba(33,45,48,.15);
+ --glass-solid:#f7f8f6;
+}
+:root[data-ai-theme="dark"]{
+ --glass-fill:rgba(20,30,36,.57);
+ --glass-glint:rgba(255,255,255,.10);
+ --glass-rim:rgba(220,240,248,.24);
+ --glass-edge:rgba(0,0,0,.36);
+ --glass-shadow:rgba(0,0,0,.36);
+ --glass-solid:#202c33;
+}
+.ai-workspace > :is(#chatContainer,#imageGeneratorContainer,#mediaRoom){
+ position:relative;overflow:hidden;background:var(--wa-chat);
+ --glass-head-space:88px;--glass-foot-space:78px;
+}
+.ai-workspace > :is(#chatContainer,#imageGeneratorContainer,#mediaRoom) > :is(.chat-messages,.image-preview-area){
+ position:absolute;inset:0;width:100%;height:100%;z-index:0;box-sizing:border-box;
+ padding-top:var(--glass-head-space);padding-bottom:var(--glass-foot-space);
+ scroll-padding-top:var(--glass-head-space);scroll-padding-bottom:var(--glass-foot-space);
+}
+.ai-workspace > :is(#chatContainer,#imageGeneratorContainer,#mediaRoom) > :is(.chat-header,.image-generator-header){
+ position:absolute;top:12px;left:14px;right:14px;width:auto;z-index:6;
+ min-height:60px;padding:9px 12px;gap:10px;border:0;border-radius:25px;
+ background:transparent;overflow:visible;
+}
+.ai-workspace :is(.chat-header,.image-generator-header)::before{
+ content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+}
+.ai-workspace > :is(#chatContainer,#imageGeneratorContainer,#mediaRoom) > :is(.chat-footer,.image-generator-footer){
+ position:absolute;bottom:0;left:0;right:0;z-index:5;
+ padding:0 max(14px,calc((100% - 900px)/2)) max(12px,env(safe-area-inset-bottom));
+ border:0;background:transparent;pointer-events:none;
+}
+.ai-workspace :is(.chat-footer,.image-generator-footer) form{pointer-events:auto}
+.ai-workspace :is(.chat-footer,.image-generator-footer) .input-group{
+ border-radius:27px;position:relative;overflow:hidden;
+}
+.ai-workspace :is(.chat-footer,.image-generator-footer) :is(.message-input,#imagePrompt){
+ background:transparent!important;border:0;box-shadow:none;outline-offset:-2px;
+}
+.ai-workspace :is(.chat-header,.image-generator-header)::before,
+.ai-workspace :is(.chat-footer,.image-generator-footer) .input-group,
+.ai-workspace .room-menu-panel{
+ background:var(--glass-solid);
+ border:1px solid var(--glass-edge);
+ box-shadow:inset 0 1px 0 var(--glass-rim),0 4px 18px var(--glass-shadow);
+}
+.ai-workspace .room-menu-panel{border-radius:19px}
+.ai-workspace .room-menu-toggle{
+ width:42px;height:42px;background:transparent;border:1px solid var(--glass-rim);
+ box-shadow:inset 0 1px 0 var(--glass-glint);
+}
+.ai-workspace .room-menu-toggle:hover{background:var(--glass-glint)}
+.ai-workspace .vision-previews:not([hidden]),
+.ai-workspace :is(.vision-notice,.dictation-status):not(:empty){
+ background:var(--glass-solid);border-radius:14px;margin:0 0 5px;padding:6px 10px;
+}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+ .ai-workspace :is(.chat-header,.image-generator-header)::before,
+ .ai-workspace :is(.chat-footer,.image-generator-footer) .input-group,
+ .ai-workspace .room-menu-panel,
+ .ai-workspace .vision-previews:not([hidden]),
+ .ai-workspace :is(.vision-notice,.dictation-status):not(:empty){
+  background:linear-gradient(155deg,var(--glass-glint),transparent 48%),var(--glass-fill);
+  -webkit-backdrop-filter:blur(18px) saturate(175%);
+  backdrop-filter:blur(18px) saturate(175%);
+  box-shadow:inset 0 1px 1px var(--glass-rim),inset 0 -1px 1px var(--glass-edge),0 3px 14px var(--glass-shadow);
+ }
+}
+@media(max-width:767px){
+ .ai-workspace > :is(#chatContainer,#imageGeneratorContainer,#mediaRoom) > :is(.chat-header,.image-generator-header){
+  top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));
+  min-height:58px;padding:7px 9px;gap:8px;border-radius:25px;
+ }
+ .ai-workspace > :is(#chatContainer,#imageGeneratorContainer,#mediaRoom) > :is(.chat-footer,.image-generator-footer){
+  padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ .ai-workspace :is(.chat-header,.image-generator-header)::before,
+ .ai-workspace :is(.chat-footer,.image-generator-footer) .input-group,
+ .ai-workspace .room-menu-panel,
+ .ai-workspace .vision-previews:not([hidden]),
+ .ai-workspace :is(.vision-notice,.dictation-status):not(:empty){
+  background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none;
+ }
+}
 </style>
+<script>
+/* Reserve only the actual overlay heights inside the scroller. Keep the latest
+   message visible when the composer grows, while leaving earlier history alone. */
+(()=>{
+ for(const room of document.querySelectorAll('.ai-workspace > :is(#chatContainer,#imageGeneratorContainer,#mediaRoom)')){
+  const header=room.querySelector(':scope > :is(.chat-header,.image-generator-header)');
+  const footer=room.querySelector(':scope > :is(.chat-footer,.image-generator-footer)');
+  const messages=room.querySelector(':scope > :is(.chat-messages,.image-preview-area)');
+  if(!header||!footer||!messages)continue;
+  let lastTop=0,lastBottom=0;
+  const measure=()=>{
+   if(!room.clientHeight||!header.offsetHeight||!footer.offsetHeight)return;
+   const top=Math.ceil(header.offsetTop+header.offsetHeight+12);
+   const bottom=Math.ceil(room.clientHeight-footer.offsetTop+12);
+   if(top===lastTop&&bottom===lastBottom)return;
+   const pinned=messages.scrollHeight-messages.clientHeight-messages.scrollTop<=40;
+   room.style.setProperty('--glass-head-space',top+'px');
+   room.style.setProperty('--glass-foot-space',bottom+'px');
+   lastTop=top;lastBottom=bottom;
+   if(pinned)messages.scrollTop=messages.scrollHeight;
+  };
+  if('ResizeObserver' in window){
+   const observer=new ResizeObserver(measure);
+   for(const el of [room,header,footer])observer.observe(el);
+  }
+  window.addEventListener('resize',measure,{passive:true});
+  measure();
+ }
+})();
+</script>
 </body>
 </html>
