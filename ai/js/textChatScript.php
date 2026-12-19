@@ -30,6 +30,20 @@
         // Handle model selection
         // Store the currently selected model
         let currentModel = '';
+        let vision=false, files=[];
+        const attach=document.createElement('button');attach.type='button';attach.className='btn';attach.textContent='📎';attach.title='Attach images';attach.setAttribute('aria-label','Attach images');attach.hidden=true;
+        const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.multiple=true;picker.hidden=true;
+        const previews=document.createElement('div');previews.className='vision-previews';previews.hidden=true;
+        const notice=document.createElement('div');notice.setAttribute('role','status');notice.className='vision-notice';
+        promptInput.before(attach,picker);chatForm.before(previews,notice);
+        function renderFiles(){for(const img of previews.querySelectorAll('img'))URL.revokeObjectURL(img.src);previews.replaceChildren();previews.hidden=!files.length;files.forEach((f,i)=>{const box=document.createElement('div'),img=document.createElement('img'),remove=document.createElement('button');img.src=URL.createObjectURL(f);img.alt=f.name;remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove image');remove.onclick=()=>{files.splice(i,1);renderFiles();};box.append(img,remove);previews.append(box);});}
+        function addFiles(items){if(!vision||sendBtn.disabled)return;notice.textContent='';for(const f of items){if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>2097152||files.length>=3||files.reduce((n,x)=>n+x.size,0)+f.size>4194304){notice.textContent='Use up to 3 JPEG, PNG or WebP images (2 MB each, 4 MB total).';continue;}files.push(f);}renderFiles();}
+        attach.onclick=()=>picker.click();picker.onchange=()=>{addFiles(picker.files);picker.value='';};
+        promptInput.addEventListener('paste',e=>{const images=Array.from(e.clipboardData?.files||[]);if(vision&&images.length){e.preventDefault();addFiles(images);}});
+        chatContainer.addEventListener('dragover',e=>{if(vision&&Array.from(e.dataTransfer.types).includes('Files'))e.preventDefault();});
+        chatContainer.addEventListener('drop',e=>{if(vision&&e.dataTransfer.files.length){e.preventDefault();addFiles(e.dataTransfer.files);}});
+        function showImages(parent,images){for(const src of images){if(!/^(blob:|data:image\/(jpeg|png|webp);base64,)/.test(src))continue;const img=document.createElement('img');img.className='vision-chat-image';img.src=src;img.alt='Attached image';parent.prepend(img);}}
+
         
         // Function to check session status (for debugging)
         function checkSessionStatus() {}
@@ -51,6 +65,7 @@
                 modelAvatarElement.textContent = firstLetter;
                 modelInput.value = modelName;
                 currentModel = modelName;
+                vision=this.dataset.vision==='1';attach.hidden=!vision;files=[];renderFiles();notice.textContent='';
                 
                 // Switch views
                 modelsList.style.display = 'none';
@@ -171,7 +186,7 @@
                             // Display each message in the UI
                             data.history.forEach(msg => {
                                 if (msg.role === 'user') {
-                                    addMessage('user', msg.content, '', msg.timestamp ? Number(msg.timestamp)*1000 : null);
+                                    addMessage('user', msg.content, '', msg.timestamp ? Number(msg.timestamp)*1000 : null, msg.images||[]);
                                 } else if (msg.role === 'assistant') {
                                     addMessage('ai', formatResponse(msg.content), model, msg.timestamp ? Number(msg.timestamp)*1000 : null);
                                 }
@@ -218,7 +233,8 @@
             const formData = new FormData(this);
             const userMessage = formData.get('prompt').trim();
             
-            if (!userMessage) return;
+            if (!userMessage || sendBtn.disabled) return;
+            const submitted=files.slice();for(const f of submitted)formData.append('chat_images[]',f);
             
             const model = formData.get('model');
             
@@ -233,7 +249,8 @@
             promptInput.disabled = true;
             
             // Add user message to chat
-            addMessage('user', userMessage);
+            addMessage('user', userMessage, '', Date.now(), submitted.map(f=>URL.createObjectURL(f)));
+            files=[];renderFiles();notice.textContent='';
             
             // Reset and focus the input
             promptInput.value = '';
@@ -291,7 +308,7 @@
         });
 
         // Function to add a message to the chat
-        function addMessage(type, text, model = '', timestamp = Date.now()) {
+        function addMessage(type, text, model = '', timestamp = Date.now(), images = []) {
             const messageDiv = document.createElement('div');
             const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
             
@@ -333,6 +350,7 @@
                 `;
             }
             
+            if(type==='user')showImages(messageDiv,images);
             // Insert before typing indicator
             chatMessages.insertBefore(wrapRoomMessage(messageDiv, type === 'user', document.getElementById('modelName').textContent, timestamp), typingIndicator);
             
