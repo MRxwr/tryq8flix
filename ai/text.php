@@ -142,6 +142,11 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
     width:54px; height:54px; flex:0 0 54px; align-self:center;
     font-size:21px; border-radius:14px!important;
 }
+
+.ai-workspace .paid-model { background:#fff1f1; border-color:#f8dddd; }
+.ai-workspace .paid-model:hover,.ai-workspace .paid-model.is-selected { background:#ffe0e0; border-color:#efb8b8; }
+.ai-workspace .paid-model .model-avatar,.ai-workspace .paid-model .image-model-avatar { background:#fbdada; color:#a33c3c; }
+.ai-workspace .paid-label { color:#a33c3c; font-size:10px; font-weight:650; }
 </style>
 </head>
 <body>
@@ -173,10 +178,10 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                         $desc = $modelObj['description'] ?? $name;
                         $firstLetter = strtoupper(substr($name, 0, 1));
                 ?>
-                <div class="model-item" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>">
+                <div class="model-item<?php echo ($modelObj['paid_only'] ?? false) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>">
                     <div class="model-avatar"><?php echo htmlspecialchars($firstLetter); ?></div>
                     <div class="model-info">
-                        <div class="model-name"><?php echo htmlspecialchars($desc); ?></div>
+                        <div class="model-name"><?php echo htmlspecialchars($desc); ?><?php if ($modelObj['paid_only'] ?? false): ?> <span class="paid-label">Paid</span><?php endif; ?></div>
                         <div class="model-description">Start conversation...</div>
                     </div>
                 </div>
@@ -227,10 +232,10 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                         $desc = $modelObj['description'] ?? $name;
                         $firstLetter = strtoupper(substr($desc, 0, 1));
                 ?>
-                <div class="image-model-item" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>">
+                <div class="image-model-item<?php echo ($modelObj['paid_only'] ?? false) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>">
                     <div class="image-model-avatar"><?php echo htmlspecialchars($firstLetter); ?></div>
                     <div class="model-info">
-                        <div class="model-name"><?php echo htmlspecialchars($desc); ?></div>
+                        <div class="model-name"><?php echo htmlspecialchars($desc); ?><?php if ($modelObj['paid_only'] ?? false): ?> <span class="paid-label">Paid</span><?php endif; ?></div>
                         <div class="model-description"><?php echo htmlspecialchars($modelObj['type'] ?? 'Image generation'); ?></div>
                     </div>
                 </div>
