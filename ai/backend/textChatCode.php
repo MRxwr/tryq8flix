@@ -1,6 +1,6 @@
 <?php
 // Log session ID for debugging
-error_log("Session ID: " . session_id());
+
 
 // Helper function to calculate total characters in chat history
 function calculateHistorySize($messages) {
@@ -14,41 +14,14 @@ function calculateHistorySize($messages) {
 }
 
 // Debug endpoint to check session status
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['debug_session'])) {
-    header('Content-Type: application/json');
-    echo json_encode([
-        'session_id' => session_id(),
-        'session_name' => session_name(),
-        'session_status' => session_status(),
-        'has_session_data' => isset($_SESSION['chat_history']),
-        'models_with_history' => isset($_SESSION['chat_history']) ? array_keys($_SESSION['chat_history']) : [],
-        'cookie' => isset($_COOKIE['POLLINATIONS_CHAT_SESSION']),
-    ]);
-    exit;
-}
 
-// Fetch available models
-$modelsUrl = 'https://text.pollinations.ai/models';
-$chModels = curl_init($modelsUrl);
-curl_setopt($chModels, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($chModels, CURLOPT_HTTPHEADER, [
-    'Authorization: Bearer ' . $token
-]);
-$modelsResponse = curl_exec($chModels);
-curl_close($chModels);
-
-$models = json_decode($modelsResponse, true);
-if (!is_array($models)) {
-    // Fallback to hardcoded models if fetch fails
-    $models = ['openai', 'mistral', 'openai-large', 'claude-hybridspace'];
-}
 
 // Endpoint to get chat history
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['action'] === 'get_history' && isset($_GET['model'])) {
     $model = $_GET['model'];
     
     // Ensure session is active and log for debugging
-    error_log("Getting history for model: " . $model . ", Session ID: " . session_id());
+
     
     // Get chat history or empty array if not set
     $chatHistory = isset($_SESSION['chat_history'][$model]) ? $_SESSION['chat_history'][$model] : [];
@@ -77,8 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
             break;
         }
     }
-    
-    error_log("Limited chat history from " . count($displayHistory) . " to " . count($limitedHistory) . " messages (total " . $totalChars . " characters)");
+
     
     // Force session write
     session_write_close();
@@ -100,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $model = $_POST['model'];
     
     // Log for debugging
-    error_log("Clearing history for model: " . $model . ", Session ID: " . session_id());
+
     
     if (isset($_SESSION['chat_history'][$model])) {
         // Keep only the system message if it exists
@@ -139,10 +111,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt'])) {
     }
 
     // API details
-    $url = 'https://text.pollinations.ai/openai';
+    $url = 'https://gen.pollinations.ai/v1/chat/completions';
 
     // Get selected model, default to openai
-    $model = isset($_POST['model']) ? $_POST['model'] : 'openai';
+    $model = $_POST['model'] ?? '';
+    header('Content-Type: application/json');
+    if ($token === '') {
+        echo json_encode(['status' => 'error', 'message' => 'AI service is not configured. Please contact the administrator.']);
+        exit;
+    }
+    if (!is_string($model) || !in_array($model, array_column($models, 'name'), true)) {
+        echo json_encode(['status' => 'error', 'message' => 'Model unavailable. Refresh the page and select an available model.']);
+        exit;
+    }
 
     // Get the current model's chat history
     $modelHistory = $_SESSION['chat_history'][$model] ?? [];
@@ -169,7 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt'])) {
         }
         
         $modelHistory = array_merge($systemMessages, $trimmedMessages);
-        error_log("Trimmed chat history for API for $model from $currentChars to " . calculateHistorySize($modelHistory) . " characters");
+
     }
     
     // Add system message for context if this is a new conversation
@@ -190,14 +171,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt'])) {
     $data = [
         'model' => $model,
         'messages' => $modelHistory,
-        'temperature' => 1,
-        'max_tokens' => 300,
+        'stream' => false,
     ];
 
     // Initialize cURL
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 120);
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         'Content-Type: application/json',
@@ -210,17 +192,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt'])) {
     curl_close($ch);
 
     // Log the raw API response for debugging
-    error_log("Pollinations API Response: " . $response);
+
 
     if ($httpCode === 200) {
         $result = json_decode($response, true);
         // Log the decoded response
-        error_log("Decoded Response: " . print_r($result, true));
+
         
         if (isset($result['choices'][0]['message']['content'])) {
             $generatedText = $result['choices'][0]['message']['content'];
             // Log the extracted content
-            error_log("Generated Text: " . $generatedText);
+
             
             // Add the AI response to the chat history
             $modelHistory[] = [
@@ -255,8 +237,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt'])) {
                 
                 // Rebuild the history with system messages and trimmed user/assistant messages
                 $modelHistory = array_merge($systemMessages, $trimmedMessages);
-                
-                error_log("Trimmed chat history for $model from $totalChars to " . calculateHistorySize($modelHistory) . " characters");
+
             }
             
             // Save updated history back to session
@@ -272,7 +253,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt'])) {
             $chatHistory = isset($_SESSION['chat_history'][$model]) ? $_SESSION['chat_history'][$model] : [];
             
             // Log for debugging
-            error_log("Updated session data for model $model: " . print_r($_SESSION['chat_history'][$model], true));
+
             
             if ($isAjax) {
                 echo json_encode([
@@ -294,7 +275,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt'])) {
         }
     } else {
         if ($isAjax) {
-            echo json_encode(['status' => 'error', 'message' => "HTTP $httpCode - " . $response]);
+            echo json_encode(['status' => 'error', 'message' => ($httpCode === 429 ? 'Rate limit reached. Try again later.' : ($httpCode === 402 ? 'Insufficient AI balance.' : 'AI request failed (HTTP ' . $httpCode . ').'))]);
         } else {
             echo "<div class='alert alert-danger mt-4'>Error: HTTP $httpCode - " . htmlspecialchars($response) . "</div>";
         }
