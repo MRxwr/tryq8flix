@@ -171,9 +171,9 @@
                             // Display each message in the UI
                             data.history.forEach(msg => {
                                 if (msg.role === 'user') {
-                                    addMessage('user', msg.content);
+                                    addMessage('user', msg.content, '', msg.timestamp ? Number(msg.timestamp)*1000 : null);
                                 } else if (msg.role === 'assistant') {
-                                    addMessage('ai', formatResponse(msg.content), model);
+                                    addMessage('ai', formatResponse(msg.content), model, msg.timestamp ? Number(msg.timestamp)*1000 : null);
                                 }
                             });
                         } else {
@@ -291,7 +291,7 @@
         });
 
         // Function to add a message to the chat
-        function addMessage(type, text, model = '') {
+        function addMessage(type, text, model = '', timestamp = Date.now()) {
             const messageDiv = document.createElement('div');
             const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
             
@@ -334,7 +334,7 @@
             }
             
             // Insert before typing indicator
-            chatMessages.insertBefore(type === 'error' ? messageDiv : wrapRoomMessage(messageDiv, type === 'user', document.getElementById('modelName').textContent), typingIndicator);
+            chatMessages.insertBefore(wrapRoomMessage(messageDiv, type === 'user', document.getElementById('modelName').textContent, timestamp), typingIndicator);
             
             // Animate message appearance
             messageDiv.style.opacity = '0';
