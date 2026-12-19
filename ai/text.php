@@ -147,6 +147,19 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
 .ai-workspace .paid-model:hover,.ai-workspace .paid-model.is-selected { background:#ffe0e0; border-color:#efb8b8; }
 .ai-workspace .paid-model .model-avatar,.ai-workspace .paid-model .image-model-avatar { background:#fbdada; color:#a33c3c; }
 .ai-workspace .paid-label { color:#a33c3c; font-size:10px; font-weight:650; }
+
+.ai-workspace .tab-navigation { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.ai-workspace .tab-button { padding:8px 2px; font-size:12px; }
+#mediaSidebar { grid-column:1;grid-row:1; background:#f3f6f7; border-right:1px solid #e1e7e9; min-height:0; flex-direction:column; }
+#mediaRoom { grid-column:2;grid-row:1;min-width:0;min-height:0;flex-direction:column;background:#f8fafb; }
+#mediaRoom video { max-width:100%;max-height:55dvh;border-radius:12px; }
+#mediaRoom audio { max-width:100%;width:320px; }
+#mediaRoom .sender-content { max-width:calc(100% - 44px); }
+#mediaRoom .chat-messages { display:flex;flex-direction:column; }
+#mediaRoom .input-group textarea { flex:1;min-width:0; }
+#aiWorkspace.media-mode > :not(#mediaSidebar):not(#mediaRoom) { display:none!important; }
+#mediaSidebar .model-item:not(.paid-model) .model-avatar { background:#dcefeb; }
+@media(max-width:767px){#mediaRoom{grid-column:1;} #aiWorkspace.media-mode.media-open #mediaSidebar{display:none!important;}}
 </style>
 </head>
 <body>
@@ -322,7 +335,17 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
             </div>
         </div>
         <section class="room-placeholder"><i class="fas fa-comments"></i><h2>Select a room</h2><p>Choose a text or image model to get started.</p></section>
-    </main>
+    <aside id="mediaSidebar" style="display:none">
+<div class="models-header"><h2>AI Hub</h2></div>
+<div class="models-search"><input id="mediaSearch" placeholder="Search models..." aria-label="Search models"></div>
+<div class="tab-navigation" id="mediaTabs"></div><div class="models-list" id="mediaModels"></div>
+</aside>
+<section id="mediaRoom" style="display:none">
+<div class="chat-header"><button type="button" class="back-button btn" id="mediaBack" aria-label="Back">←</button><div class="chat-info"><h2 id="mediaTitle">Select a model</h2><small>AI assistant</small></div></div>
+<div class="chat-messages" id="mediaMessages"></div>
+<div class="chat-footer"><form id="mediaForm" class="input-group"><textarea class="message-input" rows="2" placeholder="Describe what to generate..." required maxlength="2000"></textarea><button class="send-button btn" type="submit" aria-label="Generate"><i class="fas fa-paper-plane"></i></button></form></div>
+</section>
+</main>
     
     <!-- Image Options Modal -->
     <div class="modal fade" id="imageOptionsModal" tabindex="-1" aria-labelledby="imageOptionsModalLabel" aria-hidden="true">
@@ -473,5 +496,6 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         item.classList.add('is-selected');
     });
     </script>
+<script src="js/mediaRooms.js?v=1"></script>
 </body>
 </html>
