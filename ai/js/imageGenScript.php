@@ -155,6 +155,8 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('height', height);
         formData.append('steps', steps);
         
+        document.getElementById('imagePrompt').value = '';
+        document.getElementById('imagePrompt').focus({preventScroll:true});
         // Submit the request
         fetch('backend/imageGenBackend.php', {
             method: 'POST',
@@ -178,8 +180,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Scroll to the bottom
                 document.getElementById('imagePreviewArea').scrollTop = document.getElementById('imagePreviewArea').scrollHeight;
                 
-                // Reset prompt field
-                document.getElementById('imagePrompt').value = '';
+                // Preserve any next prompt typed during generation.
             } else {
                 // Display error
                 const errorDiv = document.createElement('div');
