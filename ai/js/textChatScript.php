@@ -32,14 +32,7 @@
         let currentModel = '';
         
         // Function to check session status (for debugging)
-        function checkSessionStatus() {
-            fetch('?debug_session=1')
-                .then(response => response.json())
-                .then(data => {
-                    console.log("Session status:", data);
-                })
-                .catch(error => console.error("Error checking session:", error));
-        }
+        function checkSessionStatus() {}
         
         // Check session on page load
         checkSessionStatus();
