@@ -26,7 +26,7 @@ if ($status === 200 && is_array($catalog)) {
             'tier' => aiTier($row,$free),
             'description' => $row['title'] ?? $name,
             'type' => $row['description'] ?? 'Image generation',
-            'apiEndpoint' => 'https://image.pollinations.ai/prompt/'
+            'apiEndpoint' => 'https://gen.pollinations.ai/image/'
         ];
     }
 }
@@ -56,17 +56,43 @@ function generateImage($model, $prompt, $params = []) {
     if (isset($params['guidance_scale']) && is_numeric($params['guidance_scale'])) {
         $query['guidance_scale'] = (float)$params['guidance_scale'];
     }
-    $imageUrl = 'https://image.pollinations.ai/prompt/' . rawurlencode($prompt)
+    $imageUrl = 'https://gen.pollinations.ai/image/' . rawurlencode($prompt)
         . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
 
-    // Return the image URL
-    // In production, you may want to make an actual API request and handle responses
-    return [
-        'success' => true,
-        'image_url' => $imageUrl,
-        'prompt' => $prompt,
-        'model' => $model
-    ];
+    $key = trim((string)getenv('POLLINATIONS_API_KEY'));
+    if (!$key) {
+        $env = @parse_ini_file(dirname(__DIR__) . '/.env', false, INI_SCANNER_RAW);
+        $key = trim((string)($env['POLLINATIONS_API_KEY'] ?? ''));
+    }
+    if (!$key) return ['success'=>false,'message'=>'API key missing.'];
+    $ch = curl_init($imageUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER=>true, CURLOPT_CONNECTTIMEOUT=>10, CURLOPT_TIMEOUT=>180,
+        CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$key, 'Accept: image/*']
+    ]);
+    $body = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($status !== 200 || !is_string($body)) {
+        return ['success'=>false,'message'=>$status === 402 ? 'Insufficient balance or key budget.' : 'Image generation failed (HTTP '.$status.').'];
+    }
+    $info = @getimagesizefromstring($body);
+    $types = ['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif'];
+    if (!$info || !isset($types[$info['mime']])) {
+        return ['success'=>false,'message'=>'Unsupported or invalid image response.'];
+    }
+    $dir = dirname(__DIR__) . '/generated-images';
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return ['success'=>false,'message'=>'Image storage unavailable.'];
+    }
+    $name = bin2hex(random_bytes(24)) . '.' . $types[$info['mime']];
+    if (@file_put_contents($dir.'/'.$name, $body, LOCK_EX) !== strlen($body)) {
+        @unlink($dir.'/'.$name);
+        return ['success'=>false,'message'=>'Could not save generated image.'];
+    }
+    return ['success'=>true,'image_url'=>'/ai/generated-images/'.$name,
+        'prompt'=>$prompt,'model'=>$model,'width'=>$info[0],'height'=>$info[1]];
+
 }
 
 // Function to store image history in session
