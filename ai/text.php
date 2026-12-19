@@ -163,6 +163,11 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
 
 .ai-workspace .model-item:not(.paid-model),.ai-workspace .image-model-item:not(.paid-model) { background:#edf7f3; border-color:#dcefeb; }
 .ai-workspace .model-item:not(.paid-model).is-selected,.ai-workspace .image-model-item:not(.paid-model).is-selected { background:#dcefeb; border-color:#a9d6c9; }
+
+.ai-workspace .tab-button {display:flex;align-items:center;justify-content:center;min-height:42px;}
+.ai-workspace .tab-button i {font-size:18px;margin:0;}
+.ai-workspace .chat-info {min-width:0;flex:1;}
+.ai-workspace .room-subtitle {display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-size:12px;}
 </style>
 </head>
 <body>
@@ -178,11 +183,11 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
             
             <!-- Tab Navigation -->
             <div class="tab-navigation">
-                <div class="tab-button active" id="chatTabButton">
-                    <i class="fas fa-comments"></i><span>Chat</span>
+                <div class="tab-button active" id="chatTabButton" title="Chat" aria-label="Chat" role="button" tabindex="0">
+                    <i class="fas fa-comments" aria-hidden="true"></i>
                 </div>
-                <div class="tab-button" id="imageTabButton">
-                    <i class="fas fa-image"></i><span>Images</span>
+                <div class="tab-button" id="imageTabButton" title="Images" aria-label="Images" role="button" tabindex="0">
+                    <i class="fas fa-image" aria-hidden="true"></i>
                 </div>
             </div>
             <div class="models-list" id="modelsListItems">
@@ -194,11 +199,11 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                         $desc = $modelObj['description'] ?? $name;
                         $firstLetter = strtoupper(substr($name, 0, 1));
                 ?>
-                <div class="model-item<?php echo ($modelObj['paid_only'] ?? true) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>">
+                <div class="model-item<?php echo ($modelObj['paid_only'] ?? true) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>" data-subtitle="<?php echo htmlspecialchars($modelObj['subtitle'] ?? $modelObj['type'] ?? '', ENT_QUOTES); ?>">
                     <div class="model-avatar"><?php echo htmlspecialchars($firstLetter); ?></div>
                     <div class="model-info">
                         <div class="model-name"><?php echo htmlspecialchars($desc); ?><?php if ($modelObj['paid_only'] ?? true): ?> <span class="paid-label">Paid</span><?php endif; ?></div>
-                        <div class="model-description">Start conversation...</div>
+                        <div class="model-description"><?php echo htmlspecialchars($modelObj['subtitle'] ?? ''); ?></div>
                     </div>
                 </div>
                 <?php 
@@ -233,11 +238,11 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
             
             <!-- Tab Navigation (duplicate for image view) -->
             <div class="tab-navigation">
-                <div class="tab-button" id="chatTabButtonImg">
-                    <i class="fas fa-comments"></i><span>Chat</span>
+                <div class="tab-button" id="chatTabButtonImg" title="Chat" aria-label="Chat" role="button" tabindex="0">
+                    <i class="fas fa-comments" aria-hidden="true"></i>
                 </div>
-                <div class="tab-button active" id="imageTabButtonImg">
-                    <i class="fas fa-image"></i><span>Images</span>
+                <div class="tab-button active" id="imageTabButtonImg" title="Images" aria-label="Images" role="button" tabindex="0">
+                    <i class="fas fa-image" aria-hidden="true"></i>
                 </div>
             </div>
             <div class="models-list" id="imageModelsListItems">
@@ -248,7 +253,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                         $desc = $modelObj['description'] ?? $name;
                         $firstLetter = strtoupper(substr($desc, 0, 1));
                 ?>
-                <div class="image-model-item<?php echo ($modelObj['paid_only'] ?? true) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>">
+                <div class="image-model-item<?php echo ($modelObj['paid_only'] ?? true) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>" data-subtitle="<?php echo htmlspecialchars($modelObj['subtitle'] ?? $modelObj['type'] ?? '', ENT_QUOTES); ?>">
                     <div class="image-model-avatar"><?php echo htmlspecialchars($firstLetter); ?></div>
                     <div class="model-info">
                         <div class="model-name"><?php echo htmlspecialchars($desc); ?><?php if ($modelObj['paid_only'] ?? true): ?> <span class="paid-label">Paid</span><?php endif; ?></div>
@@ -271,7 +276,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                 <div class="avatar" id="modelAvatar">A</div>
                 <div class="chat-info">
                     <h2 id="modelName">AI Model</h2>
-                    <small>AI assistant</small>
+                    <small class="room-subtitle"></small>
                 </div>
                 <div class="clear-chat-button" id="clearChatButton" style="color: white; cursor: pointer; opacity: 0.8;" title="Clear chat history">
                     <i class="fas fa-trash-alt"></i>
@@ -308,7 +313,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                 <div class="avatar" id="imageModelAvatar">A</div>
                 <div class="chat-info">
                     <h2 id="imageModelName">AI Image Model</h2>
-                    <small>AI assistant</small>
+                    <small class="room-subtitle"></small>
                 </div>
                 <div class="image-header-actions">
                     <div class="image-options-button" id="imageOptionsButton" title="Image Generation Options">
@@ -344,7 +349,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
 <div class="tab-navigation" id="mediaTabs"></div><div class="models-list" id="mediaModels"></div>
 </aside>
 <section id="mediaRoom" style="display:none">
-<div class="chat-header"><button type="button" class="back-button btn" id="mediaBack" aria-label="Back">←</button><div class="chat-info"><h2 id="mediaTitle">Select a model</h2><small>AI assistant</small></div></div>
+<div class="chat-header"><button type="button" class="back-button btn" id="mediaBack" aria-label="Back">←</button><div class="chat-info"><h2 id="mediaTitle">Select a model</h2><small class="room-subtitle"></small></div></div>
 <div class="chat-messages" id="mediaMessages"></div>
 <div class="chat-footer"><form id="mediaForm" class="input-group"><textarea class="message-input" rows="2" placeholder="Describe what to generate..." required maxlength="2000"></textarea><button class="send-button btn" type="submit" aria-label="Generate"><i class="fas fa-paper-plane"></i></button></form></div>
 </section>
@@ -499,6 +504,6 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         item.classList.add('is-selected');
     });
     </script>
-<script src="js/mediaRooms.js?v=2"></script>
+<script src="js/mediaRooms.js?v=3"></script>
 </body>
 </html>
