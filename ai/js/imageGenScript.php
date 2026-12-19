@@ -91,6 +91,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Set up the image generator view
             document.getElementById('imageModelName').textContent = modelDesc;
+            document.getElementById('imageModelName').parentElement.querySelector('.room-subtitle').textContent = this.dataset.subtitle || '';
             document.getElementById('imageModelAvatar').textContent = firstLetter;
             document.getElementById('imageModel').value = modelName;
             
