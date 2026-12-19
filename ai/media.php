@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/backend/modelPricing.php';
 session_start();
 header('Cache-Control: no-store');
 function reply($data,$status=200){http_response_code($status);header('Content-Type: application/json');echo json_encode($data);exit;}
@@ -12,6 +13,7 @@ function api($path,$key='',$async=false,$payload=null){
 function catalog($kind){
  [$status,,$body]=api('/models?category='.$kind);$data=json_decode($body?:'',true);$out=[];
  if($status!==200||!is_array($data))return $out;
+ $free=aiFreeNames($kind);
  foreach(($data['data']??$data) as $m){
  if(($m['category']??'')!==$kind||!is_bool($m['paid_only']??null)||($m['health']['listed']??true)===false)continue;
  $paths=array_map(static function($p){return parse_url($p,PHP_URL_PATH);},$m['supported_endpoints']??[]);
@@ -19,7 +21,7 @@ function catalog($kind){
  if(!$speech&&!in_array($kind==='video'?'/video/{prompt}':'/audio/{text}',$paths,true))continue;
  if(!in_array('text',$m['input_modalities']??[],true)||!in_array($kind,$m['output_modalities']??[],true))continue;
  $id=$m['name']??$m['id']??'';if(!$id)continue;
- $out[$id]=['name'=>$id,'title'=>$m['title']??$id,'description'=>$m['description']??'','paid_only'=>$m['paid_only'],'speech'=>$speech,'health'=>$m['health']['status']??'unknown'];
+ $out[$id]=['name'=>$id,'title'=>$m['title']??$id,'description'=>$m['description']??'','paid_only'=>$m['paid_only'],'tier'=>aiTier($m,$free),'speech'=>$speech,'health'=>$m['health']['status']??'unknown'];
  }return $out;
 }
 $kind=$_GET['kind']??'';if(!in_array($kind,['video','audio'],true))reply(['error'=>'Invalid category'],400);
