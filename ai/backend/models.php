@@ -1,6 +1,6 @@
 <?php
 function fetchModels($token) {
-    $ch = curl_init('https://gen.pollinations.ai/text/models?source=official');
+    $ch = curl_init('https://gen.pollinations.ai/models?free=true');
     $headers = ['Accept: application/json'];
     if ($token !== '') $headers[] = 'Authorization: Bearer ' . $token;
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 15]);
@@ -12,12 +12,13 @@ function fetchModels($token) {
     $rows = $data['data'] ?? $data;
     $models = [];
     foreach ($rows as $row) {
-        if (!is_array($row)) continue;
+        if (!is_array($row) || ($row['category'] ?? '') !== 'text' || ($row['paid_only'] ?? true) !== false) continue;
+        if (($row['health']['status'] ?? '') === 'down' || ($row['health']['listed'] ?? true) === false) continue;
         $id = $row['id'] ?? $row['name'] ?? '';
         if (!is_string($id) || $id === '') continue;
         if (isset($row['supported_endpoints']) && !in_array('/v1/chat/completions', $row['supported_endpoints'], true)) continue;
         $row['name'] = $id;
-        $row['description'] = $row['description'] ?? $id;
+        $row['description'] = ($row['title'] ?? $row['description'] ?? $id) . ' (Free)';
         $models[$id] = $row;
     }
     return array_values($models);
