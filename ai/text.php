@@ -10,9 +10,42 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <?php include 'css/textChatStyles.php'; ?>
     <?php include 'css/imageGenStyles.php'; ?>
+<style>
+.ai-workspace { display:grid; grid-template-columns:minmax(260px, 320px) minmax(0,1fr); width:100%; height:100vh; height:100dvh; overflow:hidden; }
+.ai-workspace > #modelsList, .ai-workspace > #imageModelsList { grid-column:1; grid-row:1; width:100%; height:100%; max-height:none; min-height:0; border-radius:0; border-right:1px solid #ddd; }
+.ai-workspace > #chatContainer, .ai-workspace > #imageGeneratorContainer { grid-column:2; grid-row:1; width:100%; height:100%; max-width:none; max-height:none; min-width:0; min-height:0; margin:0; border-radius:0; box-shadow:none; position:relative; }
+.ai-workspace .chat-header, .ai-workspace .image-generator-header { border-radius:0; flex-shrink:0; }
+.ai-workspace .chat-info { min-width:0; }
+.ai-workspace .chat-info h2 { overflow-wrap:anywhere; }
+.ai-workspace .models-list, .ai-workspace .chat-messages, .ai-workspace .image-preview-area { min-height:0; flex:1 1 0; overflow:auto; }
+.ai-workspace .chat-footer, .ai-workspace .image-generator-footer { flex-shrink:0; padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+.ai-workspace .image-result { max-width:min(100%, 760px); height:auto; flex-shrink:0; object-fit:contain; }
+.ai-workspace .image-prompt-bubble { flex-shrink:0; }
+.ai-workspace .ai-message, .ai-workspace .user-message { overflow-wrap:anywhere; }
+.ai-workspace pre { max-width:100%; overflow:auto; }
+.ai-workspace .message-input { max-height:30vh; min-width:0; }
+.ai-workspace .image-model-avatar { flex-shrink:0; }
+.room-placeholder { grid-column:2; grid-row:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#667; text-align:center; padding:24px; }
+.room-placeholder i { font-size:36px; margin-bottom:16px; }
+.room-placeholder h2 { font-size:22px; }
+@media(min-width:768px) {
+ .ai-workspace:has(#chatContainer[style*="display: flex"]) > #modelsList { display:flex!important; }
+ .ai-workspace:has(#imageGeneratorContainer[style*="display: flex"]) > #imageModelsList { display:flex!important; }
+ .ai-workspace:has(#chatContainer[style*="display: flex"]) .room-placeholder,
+ .ai-workspace:has(#imageGeneratorContainer[style*="display: flex"]) .room-placeholder { display:none; }
+ .ai-workspace .back-button { display:none; }
+}
+@media(max-width:767px) {
+ .ai-workspace { grid-template-columns:minmax(0,1fr); }
+ .ai-workspace > #chatContainer, .ai-workspace > #imageGeneratorContainer { grid-column:1; }
+ .room-placeholder { display:none; }
+ .ai-workspace .back-button { display:flex; align-items:center; justify-content:center; min-width:36px; min-height:44px; cursor:pointer; }
+ .ai-workspace .message-input { font-size:16px; }
+}
+</style>
 </head>
 <body>
-    <div class="container mt-3 mt-md-5 px-0">
+    <main class="ai-workspace" id="aiWorkspace">
         <!-- Models List View (WhatsApp contacts style) -->
         <div class="models-list-container" id="modelsList">
             <div class="models-header">
@@ -183,7 +216,8 @@
                 </form>
             </div>
         </div>
-    </div>
+        <section class="room-placeholder"><i class="fas fa-comments"></i><h2>Select a room</h2><p>Choose a text or image model to get started.</p></section>
+    </main>
     
     <!-- Image Options Modal -->
     <div class="modal fade" id="imageOptionsModal" tabindex="-1" aria-labelledby="imageOptionsModalLabel" aria-hidden="true">
