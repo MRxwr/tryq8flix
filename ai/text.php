@@ -117,6 +117,12 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
 .ai-workspace .sender-content > .image-result { width:auto; max-width:100%; max-height: min(460px, 60dvh); height:auto; object-fit:contain; margin:0; border:8px solid white; border-radius:16px; background:white; }
 .ai-workspace .sender-content { width:fit-content; }
 @media(max-width:767px) { .ai-workspace .sender-row { gap:8px; } .ai-workspace .sender-avatar { width:30px; height:30px; flex-basis:30px; } .ai-workspace .sender-content { max-width:calc(100% - 38px); } .ai-workspace .sender-content > .image-result { max-height:50dvh; border-width:5px; } }
+
+.ai-workspace .input-group > textarea.message-input,
+.ai-workspace .input-group > #imagePrompt {
+    box-sizing:border-box; height:64px!important; min-height:64px!important; max-height:64px!important;
+    line-height:22px; padding:10px; overflow-y:auto!important; resize:none; field-sizing:fixed;
+}
 </style>
 </head>
 <body>
@@ -244,7 +250,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                 <form id="chatForm">
                     <input type="hidden" id="model" name="model" value="">
                     <div class="input-group">
-                        <textarea id="prompt" name="prompt" class="form-control message-input" placeholder="Type a message..." rows="1" required></textarea>
+                        <textarea id="prompt" name="prompt" class="form-control message-input" placeholder="Type a message..." rows="2" required></textarea>
                         <button type="submit" class="btn send-button" id="sendBtn">
                             <i class="fas fa-paper-plane"></i>
                         </button>
@@ -283,7 +289,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                     <input type="hidden" id="imageHeight" name="height" value="512">
                     <input type="hidden" id="imageSteps" name="steps" value="30">
                     <div class="input-group">
-                        <textarea id="imagePrompt" name="prompt" class="form-control message-input" placeholder="Describe the image you want to create..." rows="1" required></textarea>
+                        <textarea id="imagePrompt" name="prompt" class="form-control message-input" placeholder="Describe the image you want to create..." rows="2" required></textarea>
                         <button type="submit" class="btn send-button" id="sendImageBtn">
                             <i class="fas fa-magic"></i>
                         </button>
