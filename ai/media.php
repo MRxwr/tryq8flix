@@ -44,11 +44,22 @@ function catalog($kind){
  $out[$id]=['voices'=>$voices,'name'=>$id,'title'=>$m['title']??$id,'description'=>$m['description']??'','paid_only'=>$m['paid_only'],'tier'=>aiTier($m,$free),'speech'=>$speech,'health'=>$m['health']['status']??'unknown'];
  }return $out;
 }
+function agnesKey(){ $env=@parse_ini_file(__DIR__.'/.env',false,INI_SCANNER_RAW);return trim((string)(getenv('AGNES_API_KEY')?:($env['AGNES_API_KEY']??''))); }
+function agnesRequest($path,$payload=null){$key=agnesKey();if(!$key)reply(['error'=>'Agnes API key missing'],503);$ch=curl_init('https://apihub.agnes-ai.com'.$path);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>45,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$key,'Content-Type: application/json']]);if($payload!==null)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload)]);$body=curl_exec($ch);$status=curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);if($status<200||$status>=300)reply(['error'=>'Agnes HTTP '.$status],502);$d=json_decode($body?:'',true);if(!is_array($d))reply(['error'=>'Invalid Agnes response'],502);return $d;}
+function agnesVideo($action){
+ $model='agnes-video-2.5-flash';
+ if($action==='generate'){
+ if(!empty($_SESSION['agnes_last'])&&time()-$_SESSION['agnes_last']<60)reply(['error'=>'Wait one minute between Agnes requests'],429);
+ $d=json_decode(file_get_contents('php://input'),true);$p=$d['prompt']??'';if(!is_string($p)||!trim($p)||strlen($p)>4000)reply(['error'=>'Invalid prompt'],400);
+ $_SESSION['agnes_last']=time();$a=agnesRequest('/v1/videos',['model'=>$model,'prompt'=>$p,'mode'=>'text','seconds'=>'5','size'=>'720P','aspect_ratio'=>'16:9','n'=>1]);$id=$a['video_id']??'';if(!is_string($id)||!preg_match('/^[a-zA-Z0-9_-]{1,160}$/',$id))reply(['error'=>'Missing Agnes video ID'],502);$job='agnes-'.$id;$_SESSION['agnes_jobs'][$job]=$id;reply(['job'=>$job]);}
+ $job=$_GET['job']??'';if(!is_string($job)||!isset($_SESSION['agnes_jobs'][$job]))reply(['error'=>'Unknown Agnes job'],404);$id=$_SESSION['agnes_jobs'][$job];session_write_close();$a=agnesRequest('/agnesapi?'.http_build_query(['video_id'=>$id,'model_name'=>$model]));$s=$a['status']??'';if($action==='status')reply(['status'=>$s==='completed'?'succeeded':($s==='failed'?'failed':'running'),'progress'=>$a['progress']??null]);if($action==='result'&&$s==='completed'){$url=$a['url']??'';if(!is_string($url)||parse_url($url,PHP_URL_SCHEME)!=='https')reply(['error'=>'Invalid video URL'],502);reply(['video_url'=>$url]);}reply(['error'=>'Video not ready'],409);
+}
 $kind=$_GET['kind']??'';if(!in_array($kind,['video','audio'],true))reply(['error'=>'Invalid category'],400);
 $action=$_GET['action']??'models';
-if($action==='models'){$models=array_values(catalog($kind));if($kind==='audio')array_unshift($models,edgeModel());reply(['models'=>$models]);}
+if($action==='models'){$models=array_values(catalog($kind));if($kind==='video'&&agnesKey())array_unshift($models,['name'=>'agnes-video-2.5-flash','title'=>'Agnes Video 2.5 Flash','description'=>'720p · 5 seconds · promotional free access, verify quota','paid_only'=>false,'tier'=>0]);if($kind==='audio')array_unshift($models,edgeModel());reply(['models'=>$models]);}
 if($kind==='audio'&&$action==='edgePreview'){$v=$_GET['voice']??'';edgeAudio($v,is_string($v)&&strpos($v,'ar-')===0?'مرحباً، هذه عينة صوتية لتجربة جودة الصوت في تطبيق الذكاء الاصطناعي.':'Hello, this is a voice preview for AI Hub.');}
 if($kind==='audio'&&$action==='generate'&&$_SERVER['REQUEST_METHOD']==='POST'){$d=json_decode(file_get_contents('php://input'),true);if(($d['model']??'')==='edge-tts'){$p=$d['prompt']??'';if(!is_string($p)||!trim($p)||strlen($p)>4000)reply(['error'=>'Invalid text'],400);edgeAudio(($d['voice']??'')?:'ar-KW-NouraNeural',$p);}}
+if($kind==='video'){if($action==='generate'&&$_SERVER['REQUEST_METHOD']==='POST'){ $d=json_decode(file_get_contents('php://input'),true);if(($d['model']??'')==='agnes-video-2.5-flash')agnesVideo($action);}if(in_array($action,['status','result'],true)&&is_string($_GET['job']??null)&&strpos($_GET['job'],'agnes-')===0)agnesVideo($action);}
 $key=trim((string)getenv('POLLINATIONS_API_KEY'));if(!$key){$env=@parse_ini_file(__DIR__.'/.env',false,INI_SCANNER_RAW);$key=trim((string)($env['POLLINATIONS_API_KEY']??''));}
 if(!$key)reply(['error'=>'API key missing'],503);
 if($action==='generate'){
