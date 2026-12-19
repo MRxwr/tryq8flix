@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Q8FLiX AI Hub</title>
+    <title>AI Hub</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <?php include 'css/textChatStyles.php'; ?>
@@ -90,6 +90,21 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
  .ai-workspace .models-header { padding-top:max(24px,env(safe-area-inset-top)); }
  .ai-workspace .message-input { font-size:16px; }
 }
+
+#imageOptionsModal .modal-content { border:1px solid #e1e7e9; border-radius:22px; box-shadow:0 24px 80px #17252e30; overflow:hidden; color:#17252e; }
+#imageOptionsModal .modal-header { background:#fff; color:#17252e; border-bottom:1px solid #e5eaec; padding:22px 24px; border-radius:0; }
+#imageOptionsModal .modal-title { font-size:18px; font-weight:700; letter-spacing:-.4px; }
+#imageOptionsModal .btn-close { filter:none; opacity:.65; }
+#imageOptionsModal .modal-body { padding:24px; }
+#imageOptionsModal .modal-body > .mb-3 { background:#f5f8f8; border:1px solid #e5eaec; border-radius:14px; padding:14px 16px; }
+#imageOptionsModal .form-label { font-size:14px; font-weight:650; }
+#imageOptionsModal small { color:#73838b; font-size:12px; }
+#imageOptionsModal .modal-footer { padding:16px 24px 24px; gap:8px; }
+#imageOptionsModal .modal-footer .btn { border-radius:10px; padding:10px 16px; font-size:14px; font-weight:600; }
+#imageOptionsModal .btn-secondary { background:#f0f3f4; color:#42545d; border:1px solid #e1e7e9; }
+#imageOptionsModal #saveImageOptions { background:#0f766e; color:white; border:0; }
+.modal-backdrop.show { opacity:.38; }
+@media(max-width:575px) { #imageOptionsModal .modal-dialog { margin:16px; } #imageOptionsModal .modal-body { padding:16px; } #imageOptionsModal .modal-header,#imageOptionsModal .modal-footer { padding:16px; } }
 </style>
 </head>
 <body>
@@ -97,7 +112,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         <!-- Models List View (WhatsApp contacts style) -->
         <div class="models-list-container" id="modelsList">
             <div class="models-header">
-                <h2 class="m-0"><i class="fas fa-comments me-2"></i>Q8FLiX AI Hub</h2>
+                <h2 class="m-0">AI Hub</h2>
             </div>
             <div class="models-search">
                 <input type="text" id="modelSearch" placeholder="Search models..." class="form-control">
@@ -152,7 +167,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         <!-- Image Models List View -->
         <div class="image-models-list-container" id="imageModelsList">
             <div class="models-header">
-                <h2 class="m-0"><i class="fas fa-image me-2"></i>Q8FLiX AI Hub</h2>
+                <h2 class="m-0">AI Hub</h2>
             </div>
             <div class="models-search">
                 <input type="text" id="imageModelSearch" placeholder="Search image models..." class="form-control">
@@ -198,7 +213,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                 <div class="avatar" id="modelAvatar">A</div>
                 <div class="chat-info">
                     <h2 id="modelName">AI Model</h2>
-                    <small>Powered by Q8FLiX</small>
+                    <small>AI assistant</small>
                 </div>
                 <div class="clear-chat-button" id="clearChatButton" style="color: white; cursor: pointer; opacity: 0.8;" title="Clear chat history">
                     <i class="fas fa-trash-alt"></i>
@@ -235,7 +250,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                 <div class="avatar" id="imageModelAvatar">A</div>
                 <div class="chat-info">
                     <h2 id="imageModelName">AI Image Model</h2>
-                    <small>Powered by Q8FLiX</small>
+                    <small>AI assistant</small>
                 </div>
                 <div class="image-header-actions">
                     <div class="image-options-button" id="imageOptionsButton" title="Image Generation Options">
