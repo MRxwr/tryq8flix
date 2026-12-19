@@ -39,31 +39,26 @@ function generateImage($model, $prompt, $params = []) {
     if (!is_string($model) || !in_array($model, array_column($imageModels, 'name'), true)) {
         return ['success' => false, 'message' => 'Image model unavailable. Refresh and select a current model.'];
     }
-    // Base URL for the Pollinations API
-    $baseUrl = 'https://image.pollinations.ai/prompt/';
-    
-    // Build parameters string
-    $paramString = '';
-    if (!empty($params)) {
-        foreach ($params as $key => $value) {
-            $paramString .= $key . '=' . urlencode($value) . '&';
+    if (!is_string($prompt) || trim($prompt) === '') {
+        return ['success' => false, 'message' => 'Image prompt is required.'];
+    }
+    $prompt = trim($prompt);
+    $query = ['model' => $model, 'nologo' => 'true'];
+    foreach (['width' => 1024, 'height' => 1024, 'steps' => 30] as $field => $default) {
+        $value = filter_var($params[$field] ?? $default, FILTER_VALIDATE_INT);
+        $min = $field === 'steps' ? 10 : 256;
+        $max = $field === 'steps' ? 100 : 1024;
+        if ($value === false || $value < $min || $value > $max) {
+            return ['success' => false, 'message' => 'Invalid image ' . $field];
         }
-        $paramString = rtrim($paramString, '&');
-        $paramString = '?' . $paramString;
+        $query[$field] = $value;
     }
-    
-    // Add model as a parameter if specified
-    if (!empty($model) && $model !== 'default') {
-        $modelParam = empty($paramString) ? '?model=' . urlencode($model) : '&model=' . urlencode($model);
-        $paramString .= $modelParam;
+    if (isset($params['guidance_scale']) && is_numeric($params['guidance_scale'])) {
+        $query['guidance_scale'] = (float)$params['guidance_scale'];
     }
-    
-    // URL encode the prompt
-    $encodedPrompt = urlencode($prompt);
-    
-    // Combine the URL parts
-    $imageUrl = $baseUrl . $encodedPrompt . $paramString . "&width=1024&height=1024&nologo=true";
-    
+    $imageUrl = 'https://image.pollinations.ai/prompt/' . rawurlencode($prompt)
+        . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+
     // Return the image URL
     // In production, you may want to make an actual API request and handle responses
     return [
