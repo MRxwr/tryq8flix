@@ -134,6 +134,14 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
 #fullImageViewer::backdrop { background:#101820d9; }
 #fullImageViewer img { display:block; max-width:none; height:auto; }
 #fullImageViewer .viewer-toolbar { position:sticky; top:0; left:0; display:flex; justify-content:space-between; align-items:center; gap:12px; background:white; padding:8px; z-index:1; }
+
+.ai-workspace .chat-footer .input-group,
+.ai-workspace .image-generator-footer .input-group { align-items:center; }
+.ai-workspace .chat-footer #sendBtn,
+.ai-workspace .image-generator-footer #sendImageBtn {
+    width:54px; height:54px; flex:0 0 54px; align-self:center;
+    font-size:21px; border-radius:14px!important;
+}
 </style>
 </head>
 <body>
