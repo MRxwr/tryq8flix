@@ -828,5 +828,158 @@ body,.ai-workspace{background:var(--wa-panel);color:var(--wa-ink)}
  }
 })();
 </script>
+<style>
+/* Model picker uses the same floating glass as room headers and composers. */
+:root{--glass-tab-fill:rgba(255,255,255,.72);--glass-list-tint:rgba(67,159,143,.08)}
+:root[data-ai-theme="dark"]{--glass-tab-fill:rgba(140,185,184,.19);--glass-list-tint:rgba(64,143,139,.10)}
+.ai-workspace > :is(#modelsList,#imageModelsList,#mediaSidebar).glass-model-sidebar{
+ position:relative;width:100%;height:100%;overflow:hidden;min-height:0;
+ --glass-model-top:182px;
+ background:radial-gradient(ellipse at 4% 0%,var(--glass-list-tint),transparent 58%),var(--wa-panel);
+}
+.ai-workspace .glass-model-sidebar > .models-list{
+ position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;
+ padding-top:var(--glass-model-top);padding-bottom:max(12px,env(safe-area-inset-bottom));
+ scroll-padding-top:var(--glass-model-top);z-index:0;
+}
+.ai-workspace .glass-model-chrome{
+ position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:4;
+ display:flex;flex-direction:column;gap:9px;pointer-events:none;
+}
+.ai-workspace .glass-model-chrome > :is(.models-header,.models-search,.tab-navigation){
+ box-sizing:border-box;width:100%;margin:0;border-radius:22px;pointer-events:auto;
+ background:var(--glass-solid);border:1px solid var(--glass-edge);
+ box-shadow:inset 0 1px 0 var(--glass-rim),0 3px 14px var(--glass-shadow);
+}
+.ai-workspace .glass-model-chrome > .models-header{
+ min-height:54px;padding:6px 10px 6px 15px;color:var(--wa-ink);
+}
+.ai-workspace .glass-model-chrome .models-header h2{margin:0;font-size:19px}
+.ai-workspace .glass-model-chrome .ai-theme-toggle{
+ color:var(--wa-accent);border:1px solid var(--glass-rim);flex:0 0 38px;
+}
+.ai-workspace .glass-model-chrome > .models-search{padding:0;min-height:42px}
+.ai-workspace .glass-model-chrome .models-search input{
+ width:100%;height:42px;padding:9px 14px;border:0;background:transparent;
+ color:var(--wa-ink);border-radius:inherit;font-size:14px;box-shadow:none;
+}
+.ai-workspace .glass-model-chrome .models-search input::placeholder{color:var(--wa-muted);opacity:1}
+.ai-workspace .glass-model-chrome .models-search:focus-within{
+ outline:2px solid var(--wa-accent);outline-offset:1px;
+}
+.ai-workspace .glass-model-chrome > .tab-navigation{
+ position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+ min-height:49px;padding:4px;overflow:hidden;border-radius:26px;
+}
+.ai-workspace .glass-model-chrome .glass-tab-indicator{
+ position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);
+ border-radius:21px;pointer-events:none;z-index:0;transform:translateX(var(--glass-tab-x,0%));
+ background:linear-gradient(145deg,var(--glass-glint),transparent 70%),var(--glass-tab-fill);
+ border:1px solid var(--glass-rim);
+ box-shadow:inset 0 1px 1px var(--glass-rim),0 2px 8px var(--glass-shadow);
+}
+.ai-workspace .glass-model-chrome .tab-navigation .tab-button{
+ position:relative;z-index:1;min-height:40px;padding:6px 0;margin:0;
+ background:transparent;border:0;box-shadow:none;border-radius:21px;transition:color 160ms ease;
+}
+.ai-workspace .glass-model-chrome .tab-navigation .tab-button.active{
+ background:transparent;box-shadow:none;color:var(--wa-accent);
+}
+.ai-workspace .glass-model-chrome .tab-navigation .tab-button:focus-visible{
+ outline:2px solid var(--wa-accent);outline-offset:-3px;
+}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+ .ai-workspace .glass-model-chrome > :is(.models-header,.models-search,.tab-navigation){
+  background:linear-gradient(155deg,var(--glass-glint),transparent 48%),var(--glass-fill);
+  -webkit-backdrop-filter:blur(18px) saturate(175%);backdrop-filter:blur(18px) saturate(175%);
+  box-shadow:inset 0 1px 1px var(--glass-rim),inset 0 -1px 1px var(--glass-edge),0 3px 14px var(--glass-shadow);
+ }
+}
+@media(max-width:767px){
+ .ai-workspace .glass-model-chrome{
+  left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));
+ }
+ .ai-workspace .glass-model-chrome .models-search input{font-size:16px}
+}
+@media(prefers-reduced-transparency:reduce){
+ .ai-workspace .glass-model-chrome > :is(.models-header,.models-search,.tab-navigation){
+  background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .ai-workspace .glass-model-chrome .tab-navigation .tab-button{transition:none}
+}
+</style>
+<script>
+(()=>{
+ const workspace=document.getElementById('aiWorkspace');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const records=[];
+ for(const sidebar of workspace.querySelectorAll(':scope > :is(#modelsList,#imageModelsList,#mediaSidebar)')){
+  const header=sidebar.querySelector(':scope > .models-header');
+  const search=sidebar.querySelector(':scope > .models-search');
+  const nav=sidebar.querySelector(':scope > .tab-navigation');
+  const list=sidebar.querySelector(':scope > .models-list');
+  if(!header||!search||!nav||!list)continue;
+  const chrome=document.createElement('div');chrome.className='glass-model-chrome';
+  sidebar.insertBefore(chrome,header);chrome.append(header,search,nav);
+  sidebar.classList.add('glass-model-sidebar');
+  const indicator=document.createElement('span');indicator.className='glass-tab-indicator';indicator.setAttribute('aria-hidden','true');
+  nav.prepend(indicator);nav.setAttribute('role','group');nav.setAttribute('aria-label','Model categories');
+  const buttons=Array.from(nav.querySelectorAll('.tab-button'));
+  const record={sidebar,nav,indicator,buttons,animation:null};records.push(record);
+  for(const button of buttons){if(button.tagName!=='BUTTON'){button.addEventListener('keydown',e=>{
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();button.click();}
+  });}}
+  const measure=()=>{
+   if(!sidebar.clientHeight||!chrome.offsetHeight)return;
+   sidebar.style.setProperty('--glass-model-top',Math.ceil(chrome.offsetTop+chrome.offsetHeight+12)+'px');
+  };
+  if('ResizeObserver' in window){const observer=new ResizeObserver(measure);observer.observe(chrome);observer.observe(sidebar);}
+  window.addEventListener('resize',measure,{passive:true});measure();
+ }
+ const activeIndex=r=>Math.max(0,r.buttons.findIndex(b=>b.classList.contains('active')));
+ const visible=()=>records.find(r=>r.nav.getClientRects().length>0);
+ function sync(){
+  for(const r of records){
+   const idx=activeIndex(r);
+   r.indicator.style.setProperty('--glass-tab-x',idx*100+'%');
+   r.buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)));
+  }
+ }
+ function actualIndex(r){
+  if(!r)return 0;
+  const width=r.indicator.offsetWidth;
+  if(width&&typeof DOMMatrixReadOnly!=='undefined'){
+   try{return new DOMMatrixReadOnly(getComputedStyle(r.indicator).transform).m41/width;}catch{}
+  }
+  return activeIndex(r);
+ }
+ sync();
+ let pending=false,from=0;
+ /* Capture the old indicator before existing tab handlers swap sidebars. The
+    media sidebar can call an existing Chat/Images tab programmatically; batch
+    that nested event into the same animation. */
+ workspace.addEventListener('click',e=>{
+  if(!(e.target instanceof Element)||!e.target.closest('.glass-model-chrome .tab-button'))return;
+  if(pending)return;
+  from=actualIndex(visible());pending=true;
+  requestAnimationFrame(()=>{
+   pending=false;
+   const target=visible();
+   for(const r of records){r.animation?.cancel();r.animation=null;}
+   sync();
+   if(!target||reduced.matches||typeof target.indicator.animate!=='function')return;
+   const to=activeIndex(target);
+   if(Math.abs(from-to)<.01)return;
+   target.animation=target.indicator.animate([
+    {transform:'translateX('+from*100+'%) scale(1)'},
+    {transform:'translateX('+((from+to)/2)*100+'%) scale(1.035,.96)',offset:.48},
+    {transform:'translateX('+to*100+'%) scale(1)'}
+   ],{duration:340,easing:'cubic-bezier(.22,.8,.2,1)'});
+  });
+ },true);
+})();
+</script>
 </body>
 </html>
