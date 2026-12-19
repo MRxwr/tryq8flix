@@ -18,6 +18,7 @@ function fetchModels($token) {
         if (!is_string($id) || $id === '') continue;
         if (isset($row['supported_endpoints']) && !in_array('/v1/chat/completions', array_map(static function ($endpoint) { return parse_url($endpoint, PHP_URL_PATH); }, $row['supported_endpoints']), true)) continue;
         $row['name'] = $id;
+        $row['subtitle'] = $row['description'] ?? '';
         $row['description'] = ($row['title'] ?? $row['description'] ?? $id);
         $models[$id] = $row;
     }
