@@ -11,7 +11,7 @@ function api($path,$key='',$async=false,$payload=null){
  $body=curl_exec($ch);$status=curl_getinfo($ch,CURLINFO_HTTP_CODE);$type=curl_getinfo($ch,CURLINFO_CONTENT_TYPE);curl_close($ch);return [$status,$type,$body];
 }
 function catalog($kind){
- [$status,,$body]=api('/models?category='.$kind);$data=json_decode($body?:'',true);$out=[];
+ [$status,,$body]=api($kind==='audio'?'/audio/models':'/models?category='.$kind);$data=json_decode($body?:'',true);$out=[];
  if($status!==200||!is_array($data))return $out;
  $free=aiFreeNames($kind);
  foreach(($data['data']??$data) as $m){
@@ -21,7 +21,8 @@ function catalog($kind){
  if(!$speech&&!in_array($kind==='video'?'/video/{prompt}':'/audio/{text}',$paths,true))continue;
  if(!in_array('text',$m['input_modalities']??[],true)||!in_array($kind,$m['output_modalities']??[],true))continue;
  $id=$m['name']??$m['id']??'';if(!$id)continue;
- $out[$id]=['name'=>$id,'title'=>$m['title']??$id,'description'=>$m['description']??'','paid_only'=>$m['paid_only'],'tier'=>aiTier($m,$free),'speech'=>$speech,'health'=>$m['health']['status']??'unknown'];
+ $voices=[];foreach(($m['voices']??[]) as $v){$idv=is_string($v)?$v:($v['id']??$v['name']??'');if(!is_string($idv)||$idv==='')continue;$sample=is_array($v)?($v['preview_url']??$v['sample_url']??null):null;$voices[]=['id'=>$idv,'label'=>is_array($v)?($v['name']??$idv):$idv,'preview'=>is_string($sample)&&parse_url($sample,PHP_URL_SCHEME)==='https'?$sample:null];}
+ $out[$id]=['voices'=>$voices,'name'=>$id,'title'=>$m['title']??$id,'description'=>$m['description']??'','paid_only'=>$m['paid_only'],'tier'=>aiTier($m,$free),'speech'=>$speech,'health'=>$m['health']['status']??'unknown'];
  }return $out;
 }
 $kind=$_GET['kind']??'';if(!in_array($kind,['video','audio'],true))reply(['error'=>'Invalid category'],400);
@@ -37,7 +38,9 @@ if($action==='generate'){
  if($models[$model]['paid_only']&&empty($data['paidConfirmed']))reply(['error'=>'Confirm paid generation'],400);
  if(!empty($_SESSION['media_last'])&&time()-$_SESSION['media_last']<5)reply(['error'=>'Please wait before generating again'],429);
  $_SESSION['media_last']=time();session_write_close();
- if($models[$model]['speech']){[$status,$type,$body]=api('/v1/audio/speech',$key,false,['model'=>$model,'input'=>$prompt]);}else{[$status,$type,$body]=api('/'.$kind.'/'.rawurlencode($prompt).'?'.http_build_query(['model'=>$model]),$key,true);}
+ $options=['model'=>$model];$voice=$data['voice']??'';
+ if($kind==='audio'&&$voice!==''){if(!is_string($voice)||!in_array($voice,array_column($models[$model]['voices'],'id'),true))reply(['error'=>'Invalid voice'],400);$options['voice']=$voice;}
+ if($models[$model]['speech']){[$status,$type,$body]=api('/v1/audio/speech',$key,false,$options+['input'=>$prompt]);}else{[$status,$type,$body]=api('/'.$kind.'/'.rawurlencode($prompt).'?'.http_build_query($options),$key,true);}
  if($status===202){$job=json_decode($body,true)['id']??'';if(!preg_match('/^[a-zA-Z0-9_-]{1,160}$/',$job))reply(['error'=>'Invalid job'],502);session_start();$_SESSION['media_jobs'][$job]=$kind;reply(['job'=>$job]);}
  if($status===200&&strpos((string)$type,$kind.'/')===0){header('Content-Type: '.$type);echo $body;exit;}
  reply(['error'=>$status===402?'Insufficient balance or key budget':'Generation failed (HTTP '.$status.')'],502);
