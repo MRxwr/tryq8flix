@@ -618,5 +618,16 @@ body,.ai-workspace{background:var(--wa-panel);color:var(--wa-ink)}
  system.addEventListener?.('change',apply);apply();
 })();
 </script>
+<style>
+.ai-workspace :is(.models-list,.chat-messages,.image-preview-area,textarea,pre){scrollbar-width:thin;scrollbar-color:transparent transparent}
+.ai-workspace :is(.models-list,.chat-messages,.image-preview-area,textarea,pre):is(:hover,:focus-visible,.ai-scrolling){scrollbar-color:color-mix(in srgb,var(--wa-muted,#667781) 48%,transparent) transparent}
+.ai-workspace ::-webkit-scrollbar{width:6px;height:6px}
+.ai-workspace ::-webkit-scrollbar-track{background:transparent}
+.ai-workspace ::-webkit-scrollbar-thumb{background:transparent;border-radius:8px}
+.ai-workspace :is(:hover,:focus-visible,.ai-scrolling)::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--wa-muted,#667781) 48%,transparent)}
+</style>
+<script>
+(()=>{const timers=new WeakMap();document.addEventListener('scroll',e=>{const el=e.target;if(!(el instanceof Element)||!el.closest('.ai-workspace'))return;el.classList.add('ai-scrolling');clearTimeout(timers.get(el));timers.set(el,setTimeout(()=>el.classList.remove('ai-scrolling'),800));},true);})();
+</script>
 </body>
 </html>
