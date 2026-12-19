@@ -123,6 +123,17 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
     box-sizing:border-box; height:64px!important; min-height:64px!important; max-height:64px!important;
     line-height:22px; padding:10px; overflow-y:auto!important; resize:none; field-sizing:fixed;
 }
+
+.ai-workspace .image-result { cursor:zoom-in; }
+.image-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.image-actions button { border:1px solid #dce4e7; background:white; color:#42545d; border-radius:9px; padding:7px 12px; font-size:12px; }
+.image-actions button:hover { color:#0f766e; background:#e2f3ef; }
+.image-actions button:disabled { opacity:.5; }
+.image-action-status { font-size:12px; color:#62747d; margin-top:5px; }
+#fullImageViewer { border:0; border-radius:16px; padding:12px; background:#fff; max-width:96vw; max-height:96dvh; overflow:auto; }
+#fullImageViewer::backdrop { background:#101820d9; }
+#fullImageViewer img { display:block; max-width:none; height:auto; }
+#fullImageViewer .viewer-toolbar { position:sticky; top:0; left:0; display:flex; justify-content:space-between; align-items:center; gap:12px; background:white; padding:8px; z-index:1; }
 </style>
 </head>
 <body>
@@ -350,7 +361,73 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
     </div>
     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <dialog id="fullImageViewer" aria-label="Full size image">
+        <div class="viewer-toolbar"><strong>Original image</strong><button type="button" class="btn btn-light" id="closeFullImage" aria-label="Close image"><i class="fas fa-times"></i></button></div>
+        <img id="fullImage" alt="">
+    </dialog>
     <script>
+    document.getElementById('closeFullImage').addEventListener('click', () => document.getElementById('fullImageViewer').close());
+    window.addImageActions = function(img, content) {
+        const actions = document.createElement('div');
+        actions.className = 'image-actions';
+        const status = document.createElement('div');
+        status.className = 'image-action-status';
+        status.setAttribute('role','status');
+        let file = null, pending = null;
+        function prepare() {
+            if (file) return Promise.resolve(file);
+            if (!pending) pending = fetch(img.src, {credentials:'omit'}).then(response => {
+                if (!response.ok) throw new Error('Image unavailable');
+                return response.blob();
+            }).then(blob => {
+                const extensions = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','image/avif':'avif'};
+                const ext = extensions[blob.type];
+                if (!ext) throw new Error('Unsupported image format');
+                file = new File([blob], 'ai-hub-' + Date.now() + '.' + ext, {type:blob.type});
+                return file;
+            }).finally(() => { pending = null; });
+            return pending;
+        }
+        function button(label, icon, handler) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.innerHTML = '<i class="fas fa-' + icon + ' me-1" aria-hidden="true"></i>' + label;
+            b.addEventListener('click', handler);
+            actions.appendChild(b);
+            return b;
+        }
+        function view() {
+            const viewer = document.getElementById('fullImageViewer');
+            const full = document.getElementById('fullImage');
+            full.src = img.src; full.alt = img.alt;
+            if (!viewer.open) viewer.showModal();
+        }
+        img.tabIndex = 0;
+        img.setAttribute('role','button');
+        img.setAttribute('aria-label','View full size image');
+        img.addEventListener('click', view);
+        img.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); view(); } });
+        button('View','expand',view);
+        button('Download','download',async () => {
+            try {
+                const f = await prepare();
+                const url = URL.createObjectURL(f);
+                const a = document.createElement('a'); a.href = url; a.download = f.name;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+                status.textContent = '';
+            } catch(e) { status.textContent = 'Could not download the image. Open full size and save it from your browser.'; }
+        });
+        button('Share file','share-nodes',async () => {
+            if (!navigator.share || !navigator.canShare) { status.textContent = 'File sharing is not supported here. Download the image and share the file manually.'; return; }
+            try {
+                if (!file) { await prepare(); status.textContent = 'Image ready. Tap Share file again.'; return; }
+                if (!navigator.canShare({files:[file]})) { status.textContent = 'File sharing is unavailable. Download the image instead.'; return; }
+                await navigator.share({files:[file]}); status.textContent = '';
+            } catch(e) { if (e.name !== 'AbortError') status.textContent = 'Unable to share the file. Try downloading it instead.'; }
+        });
+        content.append(actions,status);
+    };
     window.wrapRoomMessage = function(node, isUser, sender) {
         const row = document.createElement('div');
         row.className = 'sender-row' + (isUser ? ' from-user' : '');
@@ -366,6 +443,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         label.className = 'sender-name';
         label.textContent = isUser ? 'You' : (sender || 'AI assistant');
         content.append(label, node);
+        if (node.matches("img.image-result")) window.addImageActions(node, content);
         row.append(avatar, content);
         return row;
     };
