@@ -207,7 +207,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                         $desc = $modelObj['description'] ?? $name;
                         $firstLetter = strtoupper(substr($name, 0, 1));
                 ?>
-                <div class="model-item<?php echo [' free-model',' quest-model',' paid-model'][$modelObj['tier'] ?? 2]; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>" data-subtitle="<?php echo htmlspecialchars($modelObj['subtitle'] ?? $modelObj['type'] ?? '', ENT_QUOTES); ?>">
+                <div class="model-item<?php echo [' free-model',' quest-model',' paid-model'][$modelObj['tier'] ?? 2]; ?>" data-vision="<?php echo in_array('image', $modelObj['input_modalities'] ?? [], true) ? '1' : '0'; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>" data-subtitle="<?php echo htmlspecialchars($modelObj['subtitle'] ?? $modelObj['type'] ?? '', ENT_QUOTES); ?>">
                     <div class="model-avatar"><?php echo htmlspecialchars($firstLetter); ?></div>
                     <div class="model-info">
                         <div class="model-name"><?php echo htmlspecialchars($desc); ?> <span class="tier-label"><?php echo ['Free','Quest','Paid'][$modelObj['tier'] ?? 2]; ?></span></div>
@@ -562,5 +562,9 @@ document.addEventListener('keydown', function(e){
  input.form.requestSubmit(submit||undefined);
 });
 </script>
+<style>
+#chatForm .btn[hidden],.vision-previews[hidden]{display:none!important}
+.vision-previews{display:flex;gap:8px;flex-wrap:wrap;padding:6px 12px}.vision-previews>div{position:relative}.vision-previews img{width:72px;height:72px;object-fit:cover;border-radius:9px}.vision-previews button{position:absolute;top:0;right:0;border:0;border-radius:50%;background:#fff;color:#222;width:24px;height:24px}.vision-notice{font-size:12px;color:#a33;padding:0 12px}.vision-notice:empty{display:none}.vision-chat-image{display:block;max-width:min(100%,320px);max-height:300px;object-fit:contain;border-radius:9px;margin-bottom:8px}
+</style>
 </body>
 </html>
