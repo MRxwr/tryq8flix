@@ -160,6 +160,9 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
 #aiWorkspace.media-mode > :not(#mediaSidebar):not(#mediaRoom) { display:none!important; }
 #mediaSidebar .model-item:not(.paid-model) .model-avatar { background:#dcefeb; }
 @media(max-width:767px){#mediaRoom{grid-column:1;} #aiWorkspace.media-mode.media-open #mediaSidebar{display:none!important;}}
+
+.ai-workspace .model-item:not(.paid-model),.ai-workspace .image-model-item:not(.paid-model) { background:#edf7f3; border-color:#dcefeb; }
+.ai-workspace .model-item:not(.paid-model).is-selected,.ai-workspace .image-model-item:not(.paid-model).is-selected { background:#dcefeb; border-color:#a9d6c9; }
 </style>
 </head>
 <body>
@@ -191,10 +194,10 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                         $desc = $modelObj['description'] ?? $name;
                         $firstLetter = strtoupper(substr($name, 0, 1));
                 ?>
-                <div class="model-item<?php echo ($modelObj['paid_only'] ?? false) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>">
+                <div class="model-item<?php echo ($modelObj['paid_only'] ?? true) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>">
                     <div class="model-avatar"><?php echo htmlspecialchars($firstLetter); ?></div>
                     <div class="model-info">
-                        <div class="model-name"><?php echo htmlspecialchars($desc); ?><?php if ($modelObj['paid_only'] ?? false): ?> <span class="paid-label">Paid</span><?php endif; ?></div>
+                        <div class="model-name"><?php echo htmlspecialchars($desc); ?><?php if ($modelObj['paid_only'] ?? true): ?> <span class="paid-label">Paid</span><?php endif; ?></div>
                         <div class="model-description">Start conversation...</div>
                     </div>
                 </div>
@@ -245,10 +248,10 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                         $desc = $modelObj['description'] ?? $name;
                         $firstLetter = strtoupper(substr($desc, 0, 1));
                 ?>
-                <div class="image-model-item<?php echo ($modelObj['paid_only'] ?? false) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>">
+                <div class="image-model-item<?php echo ($modelObj['paid_only'] ?? true) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>">
                     <div class="image-model-avatar"><?php echo htmlspecialchars($firstLetter); ?></div>
                     <div class="model-info">
-                        <div class="model-name"><?php echo htmlspecialchars($desc); ?><?php if ($modelObj['paid_only'] ?? false): ?> <span class="paid-label">Paid</span><?php endif; ?></div>
+                        <div class="model-name"><?php echo htmlspecialchars($desc); ?><?php if ($modelObj['paid_only'] ?? true): ?> <span class="paid-label">Paid</span><?php endif; ?></div>
                         <div class="model-description"><?php echo htmlspecialchars($modelObj['type'] ?? 'Image generation'); ?></div>
                     </div>
                 </div>
@@ -496,6 +499,6 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         item.classList.add('is-selected');
     });
     </script>
-<script src="js/mediaRooms.js?v=1"></script>
+<script src="js/mediaRooms.js?v=2"></script>
 </body>
 </html>
