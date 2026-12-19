@@ -105,6 +105,18 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
 #imageOptionsModal #saveImageOptions { background:#0f766e; color:white; border:0; }
 .modal-backdrop.show { opacity:.38; }
 @media(max-width:575px) { #imageOptionsModal .modal-dialog { margin:16px; } #imageOptionsModal .modal-body { padding:16px; } #imageOptionsModal .modal-header,#imageOptionsModal .modal-footer { padding:16px; } }
+
+.ai-workspace .sender-row { display:flex; align-items:flex-start; gap:10px; width:100%; margin:0 0 18px; flex-shrink:0; }
+.ai-workspace .sender-row.from-user { flex-direction:row-reverse; }
+.ai-workspace .sender-avatar { width:34px; height:34px; flex:0 0 34px; display:grid; place-items:center; border-radius:11px; background:#dcefeb; color:#0f766e; font-size:14px; }
+.ai-workspace .from-user .sender-avatar { background:#e4e9ef; color:#526475; }
+.ai-workspace .sender-content { min-width:0; max-width:calc(100% - 44px); display:flex; flex-direction:column; align-items:flex-start; }
+.ai-workspace .from-user .sender-content { align-items:flex-end; }
+.ai-workspace .sender-name { font-size:12px; font-weight:650; color:#62747d; margin:0 3px 6px; overflow-wrap:anywhere; }
+.ai-workspace .sender-content > .user-message,.ai-workspace .sender-content > .ai-message,.ai-workspace .sender-content > .image-prompt-bubble { margin:0; max-width:100%; width:fit-content; }
+.ai-workspace .sender-content > .image-result { width:auto; max-width:100%; max-height: min(460px, 60dvh); height:auto; object-fit:contain; margin:0; border:8px solid white; border-radius:16px; background:white; }
+.ai-workspace .sender-content { width:fit-content; }
+@media(max-width:767px) { .ai-workspace .sender-row { gap:8px; } .ai-workspace .sender-avatar { width:30px; height:30px; flex-basis:30px; } .ai-workspace .sender-content { max-width:calc(100% - 38px); } .ai-workspace .sender-content > .image-result { max-height:50dvh; border-width:5px; } }
 </style>
 </head>
 <body>
@@ -332,6 +344,26 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
     </div>
     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    window.wrapRoomMessage = function(node, isUser, sender) {
+        const row = document.createElement('div');
+        row.className = 'sender-row' + (isUser ? ' from-user' : '');
+        const avatar = document.createElement('span');
+        avatar.className = 'sender-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        const icon = document.createElement('i');
+        icon.className = isUser ? 'fas fa-user' : 'fas fa-robot';
+        avatar.appendChild(icon);
+        const content = document.createElement('div');
+        content.className = 'sender-content';
+        const label = document.createElement('div');
+        label.className = 'sender-name';
+        label.textContent = isUser ? 'You' : (sender || 'AI assistant');
+        content.append(label, node);
+        row.append(avatar, content);
+        return row;
+    };
+    </script>
     <?php include 'js/textChatScript.php'; ?>
     <?php include 'js/imageGenScript.php'; ?>
     <script>
