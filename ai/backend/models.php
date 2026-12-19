@@ -21,5 +21,6 @@ function fetchModels($token) {
         $row['description'] = ($row['title'] ?? $row['description'] ?? $id);
         $models[$id] = $row;
     }
+    uasort($models, static function ($a, $b) { return (int)$a['paid_only'] <=> (int)$b['paid_only']; });
     return array_values($models);
 }
