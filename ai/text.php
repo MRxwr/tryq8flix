@@ -629,5 +629,41 @@ body,.ai-workspace{background:var(--wa-panel);color:var(--wa-ink)}
 <script>
 (()=>{const timers=new WeakMap();document.addEventListener('scroll',e=>{const el=e.target;if(!(el instanceof Element)||!el.closest('.ai-workspace'))return;el.classList.add('ai-scrolling');clearTimeout(timers.get(el));timers.set(el,setTimeout(()=>el.classList.remove('ai-scrolling'),800));},true);})();
 </script>
+<style>
+.ai-workspace .dictation-button{flex:0 0 36px;width:36px;height:40px;border:0;background:transparent;color:var(--wa-muted);border-radius:50%;cursor:pointer;font-size:17px}
+.ai-workspace .dictation-button[aria-pressed="true"]{color:#dc3545;background:#dc35451a}
+.ai-workspace .dictation-language{width:48px;flex:0 0 48px;background:var(--wa-panel);color:var(--wa-muted);border:0;font-size:11px}
+.dictation-status{font-size:12px;color:var(--wa-muted);padding:3px 12px}.dictation-status:empty{display:none}
+</style>
+<script>
+(()=>{
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ let active=null;
+ for(const input of document.querySelectorAll('#prompt,#imagePrompt,#mediaForm textarea')){
+  const group=input.closest('.input-group');if(!group)continue;
+  const mic=document.createElement('button');mic.type='button';mic.className='dictation-button';mic.innerHTML='<i class="fas fa-microphone"></i>';mic.title='Dictate text';mic.setAttribute('aria-label','Dictate text');mic.setAttribute('aria-pressed','false');
+  const lang=document.createElement('select');lang.className='dictation-language';lang.setAttribute('aria-label','Dictation language');
+  for(const [code,label] of [['ar-KW','عربي'],['en-US','EN'],['ar-SA','SA'],['ar-EG','EG']])lang.add(new Option(label,code));
+  try{lang.value=localStorage.getItem('ai-dictation-lang')||'ar-KW';}catch{}
+  lang.onchange=()=>{try{localStorage.setItem('ai-dictation-lang',lang.value);}catch{}};
+  const status=document.createElement('div');status.className='dictation-status';status.setAttribute('role','status');group.after(status);
+  input.after(lang,mic);
+  if(!Recognition){mic.disabled=true;mic.title='Speech recognition unavailable in this browser';lang.hidden=true;continue;}
+  mic.onclick=()=>{
+   if(active?.mic===mic){active.rec.stop();return;}
+   if(active){active.rec.abort();active=null;}
+   const rec=new Recognition();rec.lang=lang.value;rec.continuous=true;rec.interimResults=false;
+   const state={rec,mic};active=state;let failed=false;
+   rec.onstart=()=>{mic.setAttribute('aria-pressed','true');status.textContent='Listening… tap microphone to stop.';};
+   rec.onresult=e=>{if(active!==state)return;for(let i=e.resultIndex;i<e.results.length;i++){if(!e.results[i].isFinal)continue;const t=e.results[i][0].transcript.trim();if(!t)continue;const start=input.selectionStart??input.value.length,end=input.selectionEnd??start;const prefix=start&&!/\s$/.test(input.value.slice(0,start))?' ':'';input.setRangeText(prefix+t,start,end,'end');input.dispatchEvent(new Event('input',{bubbles:true}));}};
+   rec.onerror=e=>{failed=true;status.textContent='Dictation: '+e.error;};
+   rec.onend=()=>{mic.setAttribute('aria-pressed','false');if(active===state){active=null;if(!failed)status.textContent='';if(input.getClientRects().length)input.focus({preventScroll:true});}};
+   try{rec.start();}catch(e){active=null;status.textContent='Could not start microphone.';}
+  };
+  input.form?.addEventListener('submit',()=>{if(active?.mic===mic){active.rec.abort();active=null;mic.setAttribute('aria-pressed','false');status.textContent='';}},true);
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){active.rec.abort();active=null;}});
+})();
+</script>
 </body>
 </html>
