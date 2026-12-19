@@ -302,12 +302,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Auto-resize text area
-    const imagePromptTextarea = document.getElementById('imagePrompt');
-    imagePromptTextarea.addEventListener('input', function() {
-        this.style.height = 'auto';
-        this.style.height = (this.scrollHeight) + 'px';
-    });
+
     
     // Load saved image settings from localStorage if available
     function loadImageSettings() {
