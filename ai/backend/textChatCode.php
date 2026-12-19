@@ -164,13 +164,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt']) && ($_POST[
     // Add the new user message to history
     $modelHistory[] = [
         'role' => 'user',
-        'content' => $prompt
+        'content' => $prompt,
+        'timestamp' => time()
     ];
     
     // Prepare the request data with conversation history
     $data = [
         'model' => $model,
-        'messages' => $modelHistory,
+        'messages' => array_map(static function($message){unset($message['timestamp']);return $message;}, $modelHistory),
         'stream' => false,
     ];
 
@@ -207,7 +208,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt']) && ($_POST[
             // Add the AI response to the chat history
             $modelHistory[] = [
                 'role' => 'assistant',
-                'content' => $generatedText
+                'content' => $generatedText,
+                'timestamp' => time()
             ];
             
             // Check if we need to trim history (keeping max 10000 characters)
