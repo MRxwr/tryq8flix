@@ -27,6 +27,7 @@ if ($status === 200 && is_array($catalog)) {
         ];
     }
 }
+uasort($imageModels, static function ($a, $b) { return (int)$a['paid_only'] <=> (int)$b['paid_only']; });
 $imageModels = array_values($imageModels);
 
 // Function to generate image from the Pollinations API
