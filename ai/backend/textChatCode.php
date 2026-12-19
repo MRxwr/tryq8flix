@@ -125,6 +125,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt']) && ($_POST[
         exit;
     }
 
+    $attachments=[];
+    $uploads=$_FILES['chat_images']??null;
+    if($uploads){
+        $selected=array_values(array_filter($models,static fn($m)=>$m['name']===$model))[0]??[];
+        if(!in_array('image',$selected['input_modalities']??[],true)){echo json_encode(['status'=>'error','message'=>'This model does not accept images.']);exit;}
+        $names=$uploads['name']??[];
+        if(!is_array($names)||count($names)>3){echo json_encode(['status'=>'error','message'=>'Maximum 3 images.']);exit;}
+        $total=0;
+        foreach($names as $i=>$name){
+            $tmp=$uploads['tmp_name'][$i]??'';
+            $size=$uploads['size'][$i]??0;$total+=$size;
+            if(($uploads['error'][$i]??1)!==UPLOAD_ERR_OK||!is_uploaded_file($tmp)||$size>2097152||$total>4194304){echo json_encode(['status'=>'error','message'=>'Image upload failed or exceeds size limit (2 MB each, 4 MB total).']);exit;}
+            $info=@getimagesize($tmp);
+            if(!$info||!in_array($info['mime'],['image/jpeg','image/png','image/webp'],true)||$info[0]*$info[1]>20000000){echo json_encode(['status'=>'error','message'=>'Use JPEG, PNG or WebP images up to 20 megapixels.']);exit;}
+            $attachments[]='data:'.$info['mime'].';base64,'.base64_encode(file_get_contents($tmp));
+        }
+    }
     // Get the current model's chat history
     $modelHistory = $_SESSION['chat_history'][$model] ?? [];
 
@@ -165,13 +182,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt']) && ($_POST[
     $modelHistory[] = [
         'role' => 'user',
         'content' => $prompt,
-        'timestamp' => time()
+        'timestamp' => time(),
+        'images' => $attachments
     ];
     
     // Prepare the request data with conversation history
     $data = [
         'model' => $model,
-        'messages' => array_map(static function($message){unset($message['timestamp']);return $message;}, $modelHistory),
+        'messages' => array_map(static function($message){
+            $images=$message['images']??[];unset($message['timestamp'],$message['images']);
+            if($images){$parts=[['type'=>'text','text'=>$message['content']]];foreach($images as $image)$parts[]=['type'=>'image_url','image_url'=>['url'=>$image]];$message['content']=$parts;}
+            return $message;
+        }, $modelHistory),
         'stream' => false,
     ];
 
@@ -242,6 +264,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt']) && ($_POST[
 
             }
             
+            // Bound retained image payloads per model.
+            $imageBytes=0;
+            for($i=count($modelHistory)-1;$i>=0;$i--){
+                $bytes=array_sum(array_map('strlen',$modelHistory[$i]['images']??[]));
+                if($imageBytes+$bytes>6000000)unset($modelHistory[$i]['images']);else $imageBytes+=$bytes;
+            }
             // Save updated history back to session
             $_SESSION['chat_history'][$model] = $modelHistory;
             
