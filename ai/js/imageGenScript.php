@@ -252,13 +252,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     const promptBubble = document.createElement('div');
                     promptBubble.className = 'image-prompt-bubble';
                     promptBubble.textContent = item.prompt;
-                    previewArea.appendChild(wrapRoomMessage(promptBubble, true));
+                    previewArea.appendChild(wrapRoomMessage(promptBubble, true, '', item.timestamp ? Number(item.timestamp)*1000 : null));
                     
                     const img = document.createElement('img');
                     img.src = item.imageUrl;
                     img.alt = item.prompt;
                     img.className = 'image-result';
-                    previewArea.appendChild(wrapRoomMessage(img, false, document.getElementById('imageModelName').textContent));
+                    previewArea.appendChild(wrapRoomMessage(img, false, document.getElementById('imageModelName').textContent, item.timestamp ? Number(item.timestamp)*1000 : null));
                 });
             } else {
                 console.log("No image history found for model:", model);
