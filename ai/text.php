@@ -642,17 +642,13 @@ body,.ai-workspace{background:var(--wa-panel);color:var(--wa-ink)}
  for(const input of document.querySelectorAll('#prompt,#imagePrompt,#mediaForm textarea')){
   const group=input.closest('.input-group');if(!group)continue;
   const mic=document.createElement('button');mic.type='button';mic.className='dictation-button';mic.innerHTML='<i class="fas fa-microphone"></i>';mic.title='Dictate text';mic.setAttribute('aria-label','Dictate text');mic.setAttribute('aria-pressed','false');
-  const lang=document.createElement('select');lang.className='dictation-language';lang.setAttribute('aria-label','Dictation language');
-  for(const [code,label] of [['ar-KW','عربي'],['en-US','EN'],['ar-SA','SA'],['ar-EG','EG']])lang.add(new Option(label,code));
-  try{lang.value=localStorage.getItem('ai-dictation-lang')||'ar-KW';}catch{}
-  lang.onchange=()=>{try{localStorage.setItem('ai-dictation-lang',lang.value);}catch{}};
   const status=document.createElement('div');status.className='dictation-status';status.setAttribute('role','status');group.after(status);
-  input.after(lang,mic);
-  if(!Recognition){mic.disabled=true;mic.title='Speech recognition unavailable in this browser';lang.hidden=true;continue;}
+  input.after(mic);
+  if(!Recognition){mic.disabled=true;mic.title='Speech recognition unavailable in this browser';continue;}
   mic.onclick=()=>{
    if(active?.mic===mic){active.rec.stop();return;}
    if(active){active.rec.abort();active=null;}
-   const rec=new Recognition();rec.lang=lang.value;rec.continuous=true;rec.interimResults=false;
+   const rec=new Recognition();rec.lang=navigator.language||document.documentElement.lang||'ar-KW';rec.continuous=true;rec.interimResults=false;
    const state={rec,mic};active=state;let failed=false;
    rec.onstart=()=>{mic.setAttribute('aria-pressed','true');status.textContent='Listening… tap microphone to stop.';};
    rec.onresult=e=>{if(active!==state)return;for(let i=e.resultIndex;i<e.results.length;i++){if(!e.results[i].isFinal)continue;const t=e.results[i][0].transcript.trim();if(!t)continue;const start=input.selectionStart??input.value.length,end=input.selectionEnd??start;const prefix=start&&!/\s$/.test(input.value.slice(0,start))?' ':'';input.setRangeText(prefix+t,start,end,'end');input.dispatchEvent(new Event('input',{bubbles:true}));}};
@@ -665,5 +661,5 @@ body,.ai-workspace{background:var(--wa-panel);color:var(--wa-ink)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){active.rec.abort();active=null;}});
 })();
 </script>
-</body>
+<style>@media (pointer:coarse){.ai-workspace .dictation-button,.ai-workspace .dictation-status{display:none!important}}</style></body>
 </html>
