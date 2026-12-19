@@ -206,19 +206,9 @@
             });
         });
 
-        // Auto-resize textarea as user types
-        promptInput.addEventListener('input', function() {
-            this.style.height = 'auto';
-            this.style.height = (this.scrollHeight) + 'px';
-        });
 
-        // Handle Enter key to submit the form, Shift+Enter to add a new line
-        promptInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                chatForm.dispatchEvent(new Event('submit'));
-            }
-        });
+
+
 
         // Handle form submission
         chatForm.addEventListener('submit', function(e) {
@@ -246,7 +236,6 @@
             
             // Reset and focus the input
             promptInput.value = '';
-            promptInput.style.height = 'auto';
             
             // Show typing indicator
             typingIndicator.style.display = 'block';
