@@ -47,6 +47,7 @@
                 
                 // Update chat view with selected model
                 modelNameElement.textContent = modelDesc;
+                modelNameElement.parentElement.querySelector(".room-subtitle").textContent = this.dataset.subtitle || "";
                 modelAvatarElement.textContent = firstLetter;
                 modelInput.value = modelName;
                 currentModel = modelName;
