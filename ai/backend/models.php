@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/modelPricing.php';
 function fetchModels($token) {
     $ch = curl_init('https://gen.pollinations.ai/models?category=text');
     $headers = ['Accept: application/json'];
@@ -11,6 +12,7 @@ function fetchModels($token) {
     if ($status !== 200 || !is_array($data)) return [];
     $rows = $data['data'] ?? $data;
     $models = [];
+    $free = aiFreeNames('text');
     foreach ($rows as $row) {
         if (!is_array($row) || ($row['category'] ?? '') !== 'text' || !is_bool($row['paid_only'] ?? null)) continue;
         if (($row['health']['status'] ?? '') === 'down' || ($row['health']['listed'] ?? true) === false) continue;
@@ -20,8 +22,9 @@ function fetchModels($token) {
         $row['name'] = $id;
         $row['subtitle'] = $row['description'] ?? '';
         $row['description'] = ($row['title'] ?? $row['description'] ?? $id);
+        $row['tier'] = aiTier($row,$free);
         $models[$id] = $row;
     }
-    uasort($models, static function ($a, $b) { return (int)$a['paid_only'] <=> (int)$b['paid_only']; });
+    uasort($models, static function ($a, $b) { return $a['tier'] <=> $b['tier']; });
     return array_values($models);
 }
