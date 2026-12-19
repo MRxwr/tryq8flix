@@ -512,6 +512,6 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         item.classList.add('is-selected');
     });
     </script>
-<script src="js/mediaRooms.js?v=7"></script>
+<script src="js/mediaRooms.js?v=8"></script>
 </body>
 </html>
