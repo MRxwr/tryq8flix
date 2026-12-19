@@ -96,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt']) && ($_POST['action'] ?? '') !== 'generate') {
     $isAjax = isset($_SERVER['HTTP_X_REQUESTED_WITH']) && $_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest';
     
     $prompt = trim($_POST['prompt']);
@@ -260,7 +260,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt'])) {
                     'status' => 'success', 
                     'text' => $generatedText, 
                     'model' => $model, 
-                    'raw_response' => $result,
+                    
                     'history' => $chatHistory
                 ]);
             } else {
