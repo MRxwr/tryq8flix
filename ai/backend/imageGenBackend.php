@@ -1,57 +1,39 @@
 <?php
-// Get available image generation models from Pollinations API
-// Based on https://github.com/pollinations/pollinations/blob/master/APIDOCS.md
-
-// Fetch the current models from Pollinations API
-$modelsUrl = 'https://image.pollinations.ai/models';
-$modelsList = @file_get_contents($modelsUrl);
-
-if ($modelsList !== false) {
-    $fetchedModels = json_decode($modelsList, true);
-    
-    // Initialize the image models array
-    $imageModels = [];
-    
-    // If we successfully fetched models, format them
-    if (is_array($fetchedModels)) {
-        foreach ($fetchedModels as $model) {
-            // Add detailed information for each model
-            $imageModels[] = [
-                'name' => $model,
-                'description' => ucfirst($model),
-                'type' => 'text-to-image',
-                'apiEndpoint' => 'https://image.pollinations.ai/prompt/'
-            ];
-        }
+// Refresh the image catalog on each request; fail closed if unavailable.
+$imageModels = [];
+$ch = curl_init('https://gen.pollinations.ai/models?category=image');
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CONNECTTIMEOUT => 5,
+    CURLOPT_TIMEOUT => 15,
+    CURLOPT_HTTPHEADER => ['Accept: application/json']
+]);
+$response = curl_exec($ch);
+$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+$catalog = json_decode($response ?: '', true);
+if ($status === 200 && is_array($catalog)) {
+    foreach (($catalog['data'] ?? $catalog) as $row) {
+        if (!is_array($row) || ($row['category'] ?? '') !== 'image' || ($row['paid_only'] ?? null) !== false) continue;
+        if (($row['health']['listed'] ?? true) === false || ($row['health']['status'] ?? '') === 'down') continue;
+        $name = $row['name'] ?? $row['id'] ?? '';
+        if (!is_string($name) || $name === '') continue;
+        $imageModels[$name] = [
+            'name' => $name,
+            'description' => $row['title'] ?? $name,
+            'type' => $row['description'] ?? 'Image generation',
+            'apiEndpoint' => 'https://image.pollinations.ai/prompt/'
+        ];
     }
-} 
-
-// If fetching failed or returned empty, provide fallback models
-if (empty($imageModels)) {
-    $imageModels = [
-        [
-            'name' => 'flux',
-            'description' => 'Flux',
-            'type' => 'text-to-image',
-            'apiEndpoint' => 'https://image.pollinations.ai/prompt/'
-        ],
-        [
-            'name' => 'kontext',
-            'description' => 'Kontext',
-            'type' => 'text-to-image',
-            'apiEndpoint' => 'https://image.pollinations.ai/prompt/'
-        ],
-        [
-            'name' => 'turbo',
-            'description' => 'Turbo',
-            'type' => 'text-to-image',
-            'apiEndpoint' => 'https://image.pollinations.ai/prompt/'
-        ]
-    ];
 }
+$imageModels = array_values($imageModels);
 
 // Function to generate image from the Pollinations API
 function generateImage($model, $prompt, $params = []) {
+    global $imageModels;
+    if (!is_string($model) || !in_array($model, array_column($imageModels, 'name'), true)) {
+        return ['success' => false, 'message' => 'Image model unavailable. Refresh and select a current model.'];
+    }
     // Base URL for the Pollinations API
     $baseUrl = 'https://image.pollinations.ai/prompt/';
     
