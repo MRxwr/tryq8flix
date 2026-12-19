@@ -547,5 +547,20 @@ for(const el of document.querySelectorAll('.chat-messages, #imagePreviewArea')){
  observer.observe(el,{childList:true});
 }
 </script>
+<script>
+document.addEventListener('keydown', function(e){
+ const input=e.target;
+ if(!(input instanceof HTMLTextAreaElement)||!input.matches('#prompt,#imagePrompt,#mediaForm textarea')||e.key!=='Enter'||e.isComposing||e.keyCode===229)return;
+ if(e.shiftKey||e.ctrlKey||e.metaKey){
+  if(e.ctrlKey||e.metaKey){e.preventDefault();input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end');input.dispatchEvent(new Event('input',{bubbles:true}));}
+  return;
+ }
+ e.preventDefault();
+ if(e.repeat||!input.value.trim()||!input.form)return;
+ const submit=input.form.querySelector('button[type="submit"],input[type="submit"]');
+ if(submit?.disabled)return;
+ input.form.requestSubmit(submit||undefined);
+});
+</script>
 </body>
 </html>
