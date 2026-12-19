@@ -486,7 +486,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         row.dataset.messageDay = valid ? [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-') : 'unknown';
         row.dataset.messageDate = valid ? d.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}) : 'Date unavailable';
         let time = row.querySelector('.room-message-time');
-        if (!time) {time=document.createElement('div');time.className='room-message-time';row.querySelector('.sender-content').append(time);}
+        if (!time) {time=document.createElement('div');time.className='room-message-time';row.querySelector('.room-bubble-body').append(time);}
         time.textContent=valid?d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}):'Time unavailable';
         if(row.parentElement)window.groupRoomDates(row.parentElement);
     };
@@ -498,7 +498,7 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
             if(!row.dataset.messageDay)continue;
             if(row.dataset.messageDay!==last){
                 const divider=document.createElement('div');divider.className='room-date-divider';
-                divider.textContent=row.dataset.messageDate;container.insertBefore(divider,row);last=row.dataset.messageDay;
+                const dayKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const today=new Date(),yesterday=new Date();yesterday.setDate(today.getDate()-1);divider.textContent= row.dataset.messageDay===dayKey(today)?'Today':row.dataset.messageDay===dayKey(yesterday)?'Yesterday':row.dataset.messageDate;container.insertBefore(divider,row);last=row.dataset.messageDay;
             }
         }
     };
@@ -516,8 +516,8 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         const label = document.createElement('div');
         label.className = 'sender-name';
         label.textContent = isUser ? 'You' : (sender || 'AI assistant');
-        content.append(label, node);
-        if (node.matches("img.image-result")) window.addImageActions(node, content);
+        const body=document.createElement('div');body.className='room-bubble-body';body.append(node);content.append(label,body);
+        if (node.matches('img.image-result')) window.addImageActions(node, body);
         row.append(avatar, content);
         node.querySelectorAll('.message-time').forEach(n=>n.remove());
         window.setRoomMessageTime(row,timestamp);
@@ -538,12 +538,11 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
     </script>
 <script src="js/mediaRooms.js?v=10"></script>
 <style>
-.room-message-time{font-size:11px;opacity:.72;margin-top:4px;text-align:right;font-variant-numeric:tabular-nums}
-.room-date-divider{align-self:center;text-align:center;margin:14px auto 10px;padding:5px 12px;border-radius:12px;background:rgba(127,127,127,.12);font-size:12px;font-weight:600;width:fit-content;max-width:95%}
+.ai-workspace .room-bubble-body{background:#fff;border:1px solid rgba(127,127,127,.15);border-radius:0 15px 15px 15px;padding:9px 12px;max-width:100%;min-width:0;overflow-wrap:anywhere}.ai-workspace .from-user .room-bubble-body{background:#dcefe9;border-radius:15px 0 15px 15px}.ai-workspace .room-bubble-body > :is(.user-message,.ai-message,.image-prompt-bubble,.error-message){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;max-width:100%!important}.ai-workspace .room-bubble-body > img{max-width:100%;height:auto;max-height:460px;object-fit:contain}.room-message-time{font-size:10px;color:#667781;margin-top:4px;text-align:right;font-variant-numeric:tabular-nums}
+.room-date-divider{align-self:center;text-align:center;margin:16px auto 12px;padding:6px 12px;border-radius:8px;background:#fff;color:#667781;box-shadow:0 1px 2px #00000014;font-size:12px;font-weight:500;width:fit-content;max-width:95%;flex-shrink:0}
 </style>
 <script>
-for(const id of ['chatMessages','imagePreviewArea','mediaMessages']){
- const el=document.getElementById(id);if(!el)continue;
+for(const el of document.querySelectorAll('.chat-messages, #imagePreviewArea')){
  const observer=new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&n.classList.contains('sender-row'))))window.groupRoomDates(el);});
  observer.observe(el,{childList:true});
 }
