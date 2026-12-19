@@ -168,6 +168,14 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
 .ai-workspace .tab-button i {font-size:18px;margin:0;}
 .ai-workspace .chat-info {min-width:0;flex:1;}
 .ai-workspace .room-subtitle {display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-size:12px;}
+
+.ai-workspace .quest-model,.ai-workspace .quest-model:not(.paid-model) {background:#fff5df;border-color:#f0dfb8;}
+.ai-workspace .quest-model.is-selected,.ai-workspace .quest-model:not(.paid-model).is-selected,.ai-workspace .quest-model:hover {background:#ffebbf;border-color:#e4c785;}
+.ai-workspace .quest-model .model-avatar,.ai-workspace .quest-model .image-model-avatar,#mediaSidebar .quest-model .model-avatar {background:#f8e4b7;color:#946200;}
+.ai-workspace .tier-label {font-size:10px;font-weight:650;margin-left:4px;}
+.ai-workspace .quest-model .tier-label {color:#946200;}
+.ai-workspace .free-model .tier-label {color:#237943;}
+.ai-workspace .paid-model .tier-label {color:#a33c3c;}
 </style>
 </head>
 <body>
@@ -199,10 +207,10 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                         $desc = $modelObj['description'] ?? $name;
                         $firstLetter = strtoupper(substr($name, 0, 1));
                 ?>
-                <div class="model-item<?php echo ($modelObj['paid_only'] ?? true) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>" data-subtitle="<?php echo htmlspecialchars($modelObj['subtitle'] ?? $modelObj['type'] ?? '', ENT_QUOTES); ?>">
+                <div class="model-item<?php echo [' free-model',' quest-model',' paid-model'][$modelObj['tier'] ?? 2]; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>" data-subtitle="<?php echo htmlspecialchars($modelObj['subtitle'] ?? $modelObj['type'] ?? '', ENT_QUOTES); ?>">
                     <div class="model-avatar"><?php echo htmlspecialchars($firstLetter); ?></div>
                     <div class="model-info">
-                        <div class="model-name"><?php echo htmlspecialchars($desc); ?><?php if ($modelObj['paid_only'] ?? true): ?> <span class="paid-label">Paid</span><?php endif; ?></div>
+                        <div class="model-name"><?php echo htmlspecialchars($desc); ?> <span class="tier-label"><?php echo ['Free','Quest','Paid'][$modelObj['tier'] ?? 2]; ?></span></div>
                         <div class="model-description"><?php echo htmlspecialchars($modelObj['subtitle'] ?? ''); ?></div>
                     </div>
                 </div>
@@ -253,10 +261,10 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
                         $desc = $modelObj['description'] ?? $name;
                         $firstLetter = strtoupper(substr($desc, 0, 1));
                 ?>
-                <div class="image-model-item<?php echo ($modelObj['paid_only'] ?? true) ? ' paid-model' : ''; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>" data-subtitle="<?php echo htmlspecialchars($modelObj['subtitle'] ?? $modelObj['type'] ?? '', ENT_QUOTES); ?>">
+                <div class="image-model-item<?php echo [' free-model',' quest-model',' paid-model'][$modelObj['tier'] ?? 2]; ?>" data-model="<?php echo htmlspecialchars($name); ?>" data-desc="<?php echo htmlspecialchars($desc); ?>" data-subtitle="<?php echo htmlspecialchars($modelObj['subtitle'] ?? $modelObj['type'] ?? '', ENT_QUOTES); ?>">
                     <div class="image-model-avatar"><?php echo htmlspecialchars($firstLetter); ?></div>
                     <div class="model-info">
-                        <div class="model-name"><?php echo htmlspecialchars($desc); ?><?php if ($modelObj['paid_only'] ?? true): ?> <span class="paid-label">Paid</span><?php endif; ?></div>
+                        <div class="model-name"><?php echo htmlspecialchars($desc); ?> <span class="tier-label"><?php echo ['Free','Quest','Paid'][$modelObj['tier'] ?? 2]; ?></span></div>
                         <div class="model-description"><?php echo htmlspecialchars($modelObj['type'] ?? 'Image generation'); ?></div>
                     </div>
                 </div>
@@ -504,6 +512,6 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         item.classList.add('is-selected');
     });
     </script>
-<script src="js/mediaRooms.js?v=4"></script>
+<script src="js/mediaRooms.js?v=5"></script>
 </body>
 </html>
