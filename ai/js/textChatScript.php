@@ -246,7 +246,7 @@
             
             // Disable inputs and show sending state
             sendBtn.disabled = true;
-            promptInput.disabled = true;
+            // Keep composer editable while waiting.
             
             // Add user message to chat
             addMessage('user', userMessage, '', Date.now(), submitted.map(f=>URL.createObjectURL(f)));
@@ -254,6 +254,7 @@
             
             // Reset and focus the input
             promptInput.value = '';
+            promptInput.focus({preventScroll:true});
             
             // Show typing indicator
             typingIndicator.style.display = 'block';
@@ -301,7 +302,7 @@
                 // Re-enable inputs
                 sendBtn.disabled = false;
                 promptInput.disabled = false;
-                // promptInput.focus(); // Removed to prevent keyboard from popping up on mobile
+
                 
                 // Scrolling is now handled within the addMessage function
             });
