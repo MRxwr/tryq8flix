@@ -10,6 +10,25 @@ function api($path,$key='',$async=false,$payload=null){
  if($payload!==null){$headers[]='Content-Type: application/json';curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>$headers,CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload)]);}
  $body=curl_exec($ch);$status=curl_getinfo($ch,CURLINFO_HTTP_CODE);$type=curl_getinfo($ch,CURLINFO_CONTENT_TYPE);curl_close($ch);return [$status,$type,$body];
 }
+function edgeModel(){
+ $voices=[];foreach(['ar-KW-FahedNeural','ar-KW-NouraNeural','ar-SA-HamedNeural','ar-SA-ZariyahNeural','ar-AE-HamdanNeural','ar-AE-FatimaNeural','ar-EG-ShakirNeural','ar-EG-SalmaNeural','en-US-JennyNeural','en-US-GuyNeural'] as $v)$voices[]=['id'=>$v,'label'=>$v,'preview'=>'media.php?kind=audio&action=edgePreview&voice='.rawurlencode($v)];
+ return ['name'=>'edge-tts','title'=>'Edge TTS','description'=>'Microsoft online speech · experimental · no Pollinations credits','paid_only'=>false,'tier'=>0,'voices'=>$voices,'health'=>'unknown'];
+}
+function edgeAudio($voice,$prompt){
+ if(!is_string($voice)||!in_array($voice,array_column(edgeModel()['voices'],'id'),true))reply(['error'=>'Invalid voice'],400);
+ if(!function_exists('proc_open'))reply(['error'=>'PHP proc_open unavailable'],503);
+ $bin=getenv('EDGE_TTS_BIN')?: (getenv('HOME').'/.local/bin/edge-tts');
+ if(!is_file($bin)||!is_executable($bin))reply(['error'=>'Install edge-tts on server and configure EDGE_TTS_BIN'],503);
+ if(!empty($_SESSION['edge_last'])&&time()-$_SESSION['edge_last']<5)reply(['error'=>'Wait five seconds'],429);
+ $_SESSION['edge_last']=time();session_write_close();
+ $file=tempnam(sys_get_temp_dir(),'edge');if(!$file)reply(['error'=>'Temporary storage unavailable'],503);
+ $p=proc_open([$bin,'--voice',$voice,'--text='.$prompt,'--write-media',$file],[0=>['file','/dev/null','r'],1=>['file','/dev/null','w'],2=>['file','/dev/null','w']],$pipes);
+ if(!is_resource($p)){unlink($file);reply(['error'=>'Cannot start Edge TTS'],503);}
+ $start=time();do{$s=proc_get_status($p);if(!$s['running'])break;usleep(100000);}while(time()-$start<30);
+ if($s['running'])proc_terminate($p,9);proc_close($p);
+ clearstatcache(true,$file);if($s['running']||$s['exitcode']!==0||filesize($file)<100){unlink($file);reply(['error'=>'Edge TTS failed or timed out'],502);}
+ header('Content-Type: audio/mpeg');header('Content-Length: '.filesize($file));readfile($file);unlink($file);exit;
+}
 function catalog($kind){
  [$status,,$body]=api($kind==='audio'?'/audio/models':'/models?category='.$kind);$data=json_decode($body?:'',true);$out=[];
  if($status!==200||!is_array($data))return $out;
@@ -27,7 +46,9 @@ function catalog($kind){
 }
 $kind=$_GET['kind']??'';if(!in_array($kind,['video','audio'],true))reply(['error'=>'Invalid category'],400);
 $action=$_GET['action']??'models';
-if($action==='models')reply(['models'=>array_values(catalog($kind))]);
+if($action==='models'){$models=array_values(catalog($kind));if($kind==='audio')array_unshift($models,edgeModel());reply(['models'=>$models]);}
+if($kind==='audio'&&$action==='edgePreview'){$v=$_GET['voice']??'';edgeAudio($v,is_string($v)&&strpos($v,'ar-')===0?'مرحباً، هذه عينة صوتية لتجربة جودة الصوت في تطبيق الذكاء الاصطناعي.':'Hello, this is a voice preview for AI Hub.');}
+if($kind==='audio'&&$action==='generate'&&$_SERVER['REQUEST_METHOD']==='POST'){$d=json_decode(file_get_contents('php://input'),true);if(($d['model']??'')==='edge-tts'){$p=$d['prompt']??'';if(!is_string($p)||!trim($p)||strlen($p)>4000)reply(['error'=>'Invalid text'],400);edgeAudio(($d['voice']??'')?:'ar-KW-NouraNeural',$p);}}
 $key=trim((string)getenv('POLLINATIONS_API_KEY'));if(!$key){$env=@parse_ini_file(__DIR__.'/.env',false,INI_SCANNER_RAW);$key=trim((string)($env['POLLINATIONS_API_KEY']??''));}
 if(!$key)reply(['error'=>'API key missing'],503);
 if($action==='generate'){
