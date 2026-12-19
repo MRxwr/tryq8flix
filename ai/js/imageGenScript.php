@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const promptBubble = document.createElement('div');
         promptBubble.className = 'image-prompt-bubble';
         promptBubble.textContent = prompt;
-        document.getElementById('imagePreviewArea').appendChild(promptBubble);
+        document.getElementById('imagePreviewArea').appendChild(wrapRoomMessage(promptBubble, true));
         
         // Display loading indicator
         const loadingDiv = document.createElement('div');
@@ -172,7 +172,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 img.className = 'image-result';
                 
                 // Add to preview area
-                document.getElementById('imagePreviewArea').appendChild(img);
+                document.getElementById('imagePreviewArea').appendChild(wrapRoomMessage(img, false, document.getElementById('imageModelName').textContent));
                 
                 // Scroll to the bottom
                 document.getElementById('imagePreviewArea').scrollTop = document.getElementById('imagePreviewArea').scrollHeight;
@@ -251,13 +251,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     const promptBubble = document.createElement('div');
                     promptBubble.className = 'image-prompt-bubble';
                     promptBubble.textContent = item.prompt;
-                    previewArea.appendChild(promptBubble);
+                    previewArea.appendChild(wrapRoomMessage(promptBubble, true));
                     
                     const img = document.createElement('img');
                     img.src = item.imageUrl;
                     img.alt = item.prompt;
                     img.className = 'image-result';
-                    previewArea.appendChild(img);
+                    previewArea.appendChild(wrapRoomMessage(img, false, document.getElementById('imageModelName').textContent));
                 });
             } else {
                 console.log("No image history found for model:", model);
