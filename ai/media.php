@@ -1,0 +1,46 @@
+<?php
+session_start();
+header('Cache-Control: no-store');
+function reply($data,$status=200){http_response_code($status);header('Content-Type: application/json');echo json_encode($data);exit;}
+function api($path,$key='',$async=false){
+ $ch=curl_init('https://gen.pollinations.ai'.$path);
+ $headers=['Accept: */*']; if($key!=='')$headers[]='Authorization: Bearer '.$key; if($async)$headers[]='Prefer: respond-async';
+ curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>$headers,CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>45]);
+ $body=curl_exec($ch);$status=curl_getinfo($ch,CURLINFO_HTTP_CODE);$type=curl_getinfo($ch,CURLINFO_CONTENT_TYPE);curl_close($ch);return [$status,$type,$body];
+}
+function catalog($kind){
+ [$status,,$body]=api('/models?category='.$kind);$data=json_decode($body?:'',true);$out=[];
+ if($status!==200||!is_array($data))return $out;
+ foreach(($data['data']??$data) as $m){
+ if(($m['category']??'')!==$kind||!is_bool($m['paid_only']??null)||($m['health']['listed']??true)===false||($m['health']['status']??'')==='down')continue;
+ $paths=array_map(static function($p){return parse_url($p,PHP_URL_PATH);},$m['supported_endpoints']??[]);
+ if(!in_array($kind==='video'?'/video/{prompt}':'/audio/{text}',$paths,true))continue;
+ if(!in_array('text',$m['input_modalities']??[],true)||!in_array($kind,$m['output_modalities']??[],true))continue;
+ $id=$m['name']??$m['id']??'';if(!$id)continue;
+ $out[$id]=['name'=>$id,'title'=>$m['title']??$id,'description'=>$m['description']??'','paid_only'=>$m['paid_only']];
+ }return $out;
+}
+$kind=$_GET['kind']??'';if(!in_array($kind,['video','audio'],true))reply(['error'=>'Invalid category'],400);
+$action=$_GET['action']??'models';
+if($action==='models')reply(['models'=>array_values(catalog($kind))]);
+$key=trim((string)getenv('POLLINATIONS_API_KEY'));if(!$key){$env=@parse_ini_file(__DIR__.'/.env',false,INI_SCANNER_RAW);$key=trim((string)($env['POLLINATIONS_API_KEY']??''));}
+if(!$key)reply(['error'=>'API key missing'],503);
+if($action==='generate'){
+ if($_SERVER['REQUEST_METHOD']!=='POST')reply(['error'=>'POST required'],405);
+ $data=json_decode(file_get_contents('php://input'),true);$model=$data['model']??'';$prompt=trim((string)($data['prompt']??''));
+ if(!is_string($model)||!$prompt||strlen($prompt)>4000)reply(['error'=>'Invalid prompt or model'],400);
+ $models=catalog($kind);if(!isset($models[$model]))reply(['error'=>'Model unavailable'],400);
+ if($models[$model]['paid_only']&&empty($data['paidConfirmed']))reply(['error'=>'Confirm paid generation'],400);
+ if(!empty($_SESSION['media_last'])&&time()-$_SESSION['media_last']<5)reply(['error'=>'Please wait before generating again'],429);
+ $_SESSION['media_last']=time();session_write_close();
+ [$status,$type,$body]=api('/'.$kind.'/'.rawurlencode($prompt).'?'.http_build_query(['model'=>$model]),$key,true);
+ if($status===202){$job=json_decode($body,true)['id']??'';if(!preg_match('/^[a-zA-Z0-9_-]{1,160}$/',$job))reply(['error'=>'Invalid job'],502);session_start();$_SESSION['media_jobs'][$job]=$kind;reply(['job'=>$job]);}
+ if($status===200&&strpos((string)$type,$kind.'/')===0){header('Content-Type: '.$type);echo $body;exit;}
+ reply(['error'=>$status===402?'Insufficient balance or key budget':'Generation failed (HTTP '.$status.')'],502);
+}
+$job=$_GET['job']??'';if(!is_string($job)||($_SESSION['media_jobs'][$job]??null)!==$kind)reply(['error'=>'Unknown job'],404);session_write_close();
+if(!in_array($action,['status','result'],true))reply(['error'=>'Invalid action'],400);
+[$status,$type,$body]=api('/v1/jobs/'.rawurlencode($job).($action==='result'?'/result':''),$key);
+if($action==='result'&&$status===200&&strpos((string)$type,$kind.'/')===0){header('Content-Type: '.$type);echo $body;exit;}
+if($action==='status'&&$status===200){$data=json_decode($body,true);reply(['status'=>$data['status']??'failed']);}
+reply(['error'=>'Media job unavailable'],502);
