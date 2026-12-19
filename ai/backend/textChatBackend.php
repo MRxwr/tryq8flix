@@ -18,7 +18,7 @@ if (session_status() == PHP_SESSION_NONE) {
 }
 
 // Your provided token
-$token = '8x5QP4YGfNKsu8j-'; 
+$token = trim((string) getenv('POLLINATIONS_API_KEY')); 
 
 // Initialize chat history session variable if not exists
 if (!isset($_SESSION['chat_history'])) {
