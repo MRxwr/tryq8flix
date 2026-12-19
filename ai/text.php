@@ -480,7 +480,29 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         });
         content.append(actions,status);
     };
-    window.wrapRoomMessage = function(node, isUser, sender) {
+    window.setRoomMessageTime = function(row, value = Date.now()) {
+        const d = value === null ? null : new Date(value);
+        const valid = d && !Number.isNaN(d.getTime());
+        row.dataset.messageDay = valid ? [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-') : 'unknown';
+        row.dataset.messageDate = valid ? d.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}) : 'Date unavailable';
+        let time = row.querySelector('.room-message-time');
+        if (!time) {time=document.createElement('div');time.className='room-message-time';row.querySelector('.sender-content').append(time);}
+        time.textContent=valid?d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}):'Time unavailable';
+        if(row.parentElement)window.groupRoomDates(row.parentElement);
+    };
+    window.groupRoomDates = function(container) {
+        if(!container)return;
+        container.querySelectorAll(':scope > .room-date-divider').forEach(n=>n.remove());
+        let last='';
+        for(const row of Array.from(container.children)){
+            if(!row.dataset.messageDay)continue;
+            if(row.dataset.messageDay!==last){
+                const divider=document.createElement('div');divider.className='room-date-divider';
+                divider.textContent=row.dataset.messageDate;container.insertBefore(divider,row);last=row.dataset.messageDay;
+            }
+        }
+    };
+    window.wrapRoomMessage = function(node, isUser, sender, timestamp = Date.now()) {
         const row = document.createElement('div');
         row.className = 'sender-row' + (isUser ? ' from-user' : '');
         const avatar = document.createElement('span');
@@ -497,6 +519,8 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         content.append(label, node);
         if (node.matches("img.image-result")) window.addImageActions(node, content);
         row.append(avatar, content);
+        node.querySelectorAll('.message-time').forEach(n=>n.remove());
+        window.setRoomMessageTime(row,timestamp);
         return row;
     };
     </script>
@@ -512,6 +536,17 @@ body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
         item.classList.add('is-selected');
     });
     </script>
-<script src="js/mediaRooms.js?v=9"></script>
+<script src="js/mediaRooms.js?v=10"></script>
+<style>
+.room-message-time{font-size:11px;opacity:.72;margin-top:4px;text-align:right;font-variant-numeric:tabular-nums}
+.room-date-divider{align-self:center;text-align:center;margin:14px auto 10px;padding:5px 12px;border-radius:12px;background:rgba(127,127,127,.12);font-size:12px;font-weight:600;width:fit-content;max-width:95%}
+</style>
+<script>
+for(const id of ['chatMessages','imagePreviewArea','mediaMessages']){
+ const el=document.getElementById(id);if(!el)continue;
+ const observer=new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&n.classList.contains('sender-row'))))window.groupRoomDates(el);});
+ observer.observe(el,{childList:true});
+}
+</script>
 </body>
 </html>
