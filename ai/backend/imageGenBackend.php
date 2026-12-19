@@ -1,6 +1,8 @@
 <?php
+require_once __DIR__ . '/modelPricing.php';
 // Refresh the image catalog on each request; fail closed if unavailable.
 $imageModels = [];
+$free = aiFreeNames('image');
 $ch = curl_init('https://gen.pollinations.ai/models?category=image');
 curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
@@ -21,13 +23,14 @@ if ($status === 200 && is_array($catalog)) {
         $imageModels[$name] = [
             'name' => $name,
             'paid_only' => $row['paid_only'],
+            'tier' => aiTier($row,$free),
             'description' => $row['title'] ?? $name,
             'type' => $row['description'] ?? 'Image generation',
             'apiEndpoint' => 'https://image.pollinations.ai/prompt/'
         ];
     }
 }
-uasort($imageModels, static function ($a, $b) { return (int)$a['paid_only'] <=> (int)$b['paid_only']; });
+uasort($imageModels, static function ($a, $b) { return $a['tier'] <=> $b['tier']; });
 $imageModels = array_values($imageModels);
 
 // Function to generate image from the Pollinations API
