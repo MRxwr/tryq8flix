@@ -332,7 +332,7 @@
                 }
                 
                 messageDiv.innerHTML = `
-                    <div><strong>${model}</strong>: ${displayText}</div>
+                    <div>${displayText}</div>
                     <div class="message-time">${time}</div>
                 `;
             } else if (type === 'error') {
@@ -344,7 +344,7 @@
             }
             
             // Insert before typing indicator
-            chatMessages.insertBefore(messageDiv, typingIndicator);
+            chatMessages.insertBefore(type === 'error' ? messageDiv : wrapRoomMessage(messageDiv, type === 'user', document.getElementById('modelName').textContent), typingIndicator);
             
             // Animate message appearance
             messageDiv.style.opacity = '0';
