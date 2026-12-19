@@ -14,12 +14,13 @@ curl_close($ch);
 $catalog = json_decode($response ?: '', true);
 if ($status === 200 && is_array($catalog)) {
     foreach (($catalog['data'] ?? $catalog) as $row) {
-        if (!is_array($row) || ($row['category'] ?? '') !== 'image' || ($row['paid_only'] ?? null) !== false) continue;
+        if (!is_array($row) || ($row['category'] ?? '') !== 'image' || !is_bool($row['paid_only'] ?? null)) continue;
         if (($row['health']['listed'] ?? true) === false || ($row['health']['status'] ?? '') === 'down') continue;
         $name = $row['name'] ?? $row['id'] ?? '';
         if (!is_string($name) || $name === '') continue;
         $imageModels[$name] = [
             'name' => $name,
+            'paid_only' => $row['paid_only'],
             'description' => $row['title'] ?? $name,
             'type' => $row['description'] ?? 'Image generation',
             'apiEndpoint' => 'https://image.pollinations.ai/prompt/'
